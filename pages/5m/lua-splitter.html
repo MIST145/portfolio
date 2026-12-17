@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lua AI Splitter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --accent: #7f77dd;
+    --accent2: #5dcaa5;
+    --text: #e8e6f0;
+    --muted: #888;
+    --danger: #e24b4a;
+    --success: #1d9e75;
+    --warn: #ba7517;
+    --font: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 20px 32px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #7f77dd, #5dcaa5);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: #fff;
+  }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+  header span { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .main { display: flex; flex: 1; height: calc(100vh - 61px); overflow: hidden; }
+  .sidebar {
+    width: 300px; min-width: 260px;
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+    overflow-y: auto;
+  }
+  .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .drop-zone {
+    border: 2px dashed var(--border2);
+    border-radius: 12px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(127,119,221,0.08);
+  }
+  .drop-zone input[type=file] { display: none; }
+  .drop-icon { font-size: 28px; margin-bottom: 8px; }
+  .drop-zone p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+  .drop-zone strong { color: var(--text); }
+  .section-title {
+    font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row {
+    display: flex; align-items: center;
+    justify-content: space-between; gap: 8px;
+  }
+  .setting-row label { font-size: 12px; color: var(--muted); flex: 1; }
+  .setting-row input[type=number] {
+    width: 80px; padding: 5px 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text); font-family: var(--font); font-size: 12px;
+    text-align: right;
+  }
+  .setting-row input:focus { outline: none; border-color: var(--accent); }
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .stat-card .val { font-size: 18px; font-weight: 600; color: var(--accent); }
+  .stat-card .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .btn {
+    width: 100%; padding: 10px;
+    border-radius: 8px; border: none; cursor: pointer;
+    font-family: var(--font); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.5px; transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+  }
+  .btn-primary:hover { background: #9490e8; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  .btn-secondary:hover { background: var(--surface2); }
+  .file-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 200px; overflow-y: auto;
+  }
+  .file-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .file-item:hover { border-color: var(--accent); }
+  .file-item.active { border-color: var(--accent); background: rgba(127,119,221,0.1); }
+  .file-icon { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+  .file-item .fname { flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-item .fsize { font-size: 10px; color: var(--muted); }
+  .dl-btn {
+    font-size: 10px; padding: 3px 8px;
+    background: var(--surface2); color: var(--accent2);
+    border: 1px solid rgba(93,202,165,0.3);
+    border-radius: 4px; cursor: pointer;
+    font-family: var(--font); transition: all 0.15s;
+  }
+  .dl-btn:hover { background: rgba(93,202,165,0.15); }
+  .editor {
+    flex: 1;
+    background: var(--surface);
+    border: none;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    line-height: 1.7;
+    padding: 20px 24px;
+    resize: none;
+    outline: none;
+    overflow-y: auto;
+    white-space: pre;
+  }
+  .toolbar {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .toolbar .fname-display {
+    font-size: 12px; color: var(--accent2);
+    flex: 1;
+  }
+  .badge {
+    font-size: 10px; padding: 2px 8px;
+    border-radius: 4px; font-weight: 600;
+  }
+  .badge-info { background: rgba(127,119,221,0.2); color: var(--accent); }
+  .badge-success { background: rgba(29,158,117,0.2); color: var(--accent2); }
+  .badge-warn { background: rgba(186,117,23,0.2); color: #ef9f27; }
+  .progress-bar {
+    height: 3px; background: var(--surface2);
+    border-radius: 2px; overflow: hidden; margin-top: 4px;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.3s;
+  }
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--muted); gap: 12px; padding: 40px;
+    text-align: center;
+  }
+  .empty-state .big-icon { font-size: 48px; opacity: 0.3; }
+  .empty-state p { font-size: 12px; line-height: 1.8; max-width: 320px; }
+  .log-area {
+    max-height: 120px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.8;
+  }
+  .log-area .log-entry { color: var(--muted); }
+  .log-area .log-ok { color: var(--success); }
+  .log-area .log-warn { color: #ef9f27; }
+  .log-area .log-err { color: var(--danger); }
+  .dl-all-btn {
+    width: 100%; padding: 8px;
+    border-radius: 8px; border: 1px solid rgba(93,202,165,0.4);
+    background: rgba(93,202,165,0.08);
+    color: var(--accent2); font-family: var(--font);
+    font-size: 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .dl-all-btn:hover { background: rgba(93,202,165,0.18); }
+  .dl-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .preset-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 4px; padding: 8px 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; cursor: pointer; transition: all 0.15s;
+    font-family: var(--font);
+  }
+  .preset-btn:hover { border-color: var(--border2); background: var(--surface2); }
+  .preset-btn.active { border-color: var(--accent); background: rgba(127,119,221,0.12); }
+  .preset-logo {
+    width: 26px; height: 26px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+  }
+  .preset-name { font-size: 10px; color: var(--text); font-weight: 600; }
+  .preset-sub { font-size: 9px; color: var(--muted); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">L</div>
+  <h1>Lua AI Splitter <span>— otimizador para IA gratuita</span></h1>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="section-title">Carregar ficheiro</div>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".lua">
+      <div class="drop-icon">📂</div>
+      <p><strong>Clica ou arrasta</strong><br>ficheiros .lua aqui</p>
+    </div>
+
+    <div class="section-title">Plataforma</div>
+    <div class="preset-grid" id="presetGrid">
+      <button class="preset-btn active" data-tokens="6000" data-cpp="4" data-id="claude">
+        <span class="preset-logo" style="background:#c96442;">C</span>
+        <span class="preset-name">Claude</span>
+        <span class="preset-sub">free · 6k</span>
+      </button>
+      <button class="preset-btn" data-tokens="6000" data-cpp="4" data-id="chatgpt">
+        <span class="preset-logo" style="background:#19c37d;">G</span>
+        <span class="preset-name">ChatGPT</span>
+        <span class="preset-sub">free · 6k</span>
+      </button>
+      <button class="preset-btn" data-tokens="7000" data-cpp="4" data-id="gemini">
+        <span class="preset-logo" style="background:#4285f4;">Ge</span>
+        <span class="preset-name">Gemini</span>
+        <span class="preset-sub">free · 7k</span>
+      </button>
+      <button class="preset-btn" data-tokens="8000" data-cpp="4" data-id="deepseek">
+        <span class="preset-logo" style="background:#4f6ef7;">D</span>
+        <span class="preset-name">DeepSeek</span>
+        <span class="preset-sub">free · 8k</span>
+      </button>
+      <button class="preset-btn" data-tokens="7000" data-cpp="4" data-id="qwen">
+        <span class="preset-logo" style="background:#8956e2;">Q</span>
+        <span class="preset-name">Qwen</span>
+        <span class="preset-sub">free · 7k</span>
+      </button>
+      <button class="preset-btn" data-tokens="20000" data-cpp="4" data-id="custom">
+        <span class="preset-logo" style="background:#555;">✎</span>
+        <span class="preset-name">Custom</span>
+        <span class="preset-sub">manual</span>
+      </button>
+    </div>
+    <div id="presetInfo" style="font-size:10px;color:var(--muted);line-height:1.7;padding:6px 8px;background:var(--surface);border-radius:6px;border:1px solid var(--border);margin-top:2px;">Claude free: contexto ~200k mas sem memória longa — manter partes ≤6k tokens para análise segura.</div>
+
+    <div class="section-title">Configuração</div>
+    <div class="setting-row">
+      <label>Limite de tokens por ficheiro</label>
+      <input type="number" id="tokenLimit" value="6000" min="500" max="200000" step="500">
+    </div>
+    <div class="setting-row">
+      <label>Chars por token (aprox.)</label>
+      <input type="number" id="charsPerToken" value="4" min="2" max="6" step="1">
+    </div>
+
+    <div class="section-title">Análise</div>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="val" id="sTotalLines">—</div><div class="lbl">linhas totais</div></div>
+      <div class="stat-card"><div class="val" id="sTotalChars">—</div><div class="lbl">caracteres</div></div>
+      <div class="stat-card"><div class="val" id="sEstTokens">—</div><div class="lbl">tokens estimados</div></div>
+      <div class="stat-card"><div class="val" id="sParts">—</div><div class="lbl">partes necessárias</div></div>
+    </div>
+
+    <button class="btn btn-primary" id="splitBtn" disabled>✦ Analisar e Dividir</button>
+
+    <div class="section-title">Ficheiros gerados</div>
+    <div class="file-list" id="fileList">
+      <div style="color: var(--muted); font-size: 11px; text-align:center; padding: 12px 0;">Nenhum ficheiro ainda</div>
+    </div>
+    <button class="dl-all-btn" id="dlAllBtn" disabled>↓ Descarregar todos (.zip)</button>
+
+    <div class="section-title">Log</div>
+    <div class="log-area" id="logArea"><span class="log-entry">Aguardando ficheiro...</span></div>
+  </div>
+
+  <div class="content">
+    <div class="toolbar" id="toolbar" style="display:none">
+      <span class="fname-display" id="activeFileName">—</span>
+      <span class="badge badge-info" id="activeBadgeLines">0 linhas</span>
+      <span class="badge badge-success" id="activeBadgeTokens">~0 tokens</span>
+      <button class="dl-btn" id="activeDownloadBtn">↓ Descarregar</button>
+    </div>
+    <div class="empty-state" id="emptyState">
+      <div class="big-icon">🔍</div>
+      <p>Carrega um ficheiro .lua para começar.<br>
+      O analisador vai detectar funções e blocos, dividindo o código apenas nos limites seguros para não quebrar lógica.</p>
+    </div>
+    <textarea class="editor" id="editor" style="display:none" readonly spellcheck="false"></textarea>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const splitBtn = document.getElementById('splitBtn');
+const dlAllBtn = document.getElementById('dlAllBtn');
+const fileList = document.getElementById('fileList');
+const editor = document.getElementById('editor');
+const emptyState = document.getElementById('emptyState');
+const toolbar = document.getElementById('toolbar');
+const logArea = document.getElementById('logArea');
+
+let rawContent = '';
+let rawFileName = '';
+let generatedParts = [];
+let activeIndex = -1;
+
+function log(msg, type = 'entry') {
+  const el = document.createElement('div');
+  el.className = 'log-' + type;
+  el.textContent = msg;
+  logArea.appendChild(el);
+  logArea.scrollTop = logArea.scrollHeight;
+}
+
+function clearLog() {
+  logArea.innerHTML = '';
+}
+
+function updateStats() {
+  const limit = parseInt(document.getElementById('tokenLimit').value);
+  const cpp = parseInt(document.getElementById('charsPerToken').value);
+  const chars = rawContent.length;
+  const lines = rawContent.split('\n').length;
+  const tokens = Math.ceil(chars / cpp);
+  const parts = Math.ceil(tokens / limit);
+
+  document.getElementById('sTotalLines').textContent = lines.toLocaleString();
+  document.getElementById('sTotalChars').textContent = chars >= 1000 ? (chars/1000).toFixed(1)+'k' : chars;
+  document.getElementById('sEstTokens').textContent = tokens >= 1000 ? (tokens/1000).toFixed(1)+'k' : tokens;
+  document.getElementById('sParts').textContent = parts;
+}
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+function loadFile(file) {
+  if (!file.name.endsWith('.lua')) { log('Erro: apenas ficheiros .lua são suportados.', 'err'); return; }
+  rawFileName = file.name.replace('.lua', '');
+  const reader = new FileReader();
+  reader.onload = e => {
+    rawContent = e.target.result;
+    clearLog();
+    log('Ficheiro carregado: ' + file.name, 'ok');
+    log('Tamanho: ' + (file.size / 1024).toFixed(1) + ' KB', 'entry');
+    updateStats();
+    splitBtn.disabled = false;
+    generatedParts = [];
+    fileList.innerHTML = '<div style="color:var(--muted);font-size:11px;text-align:center;padding:12px 0;">Clica em "Analisar e Dividir"</div>';
+    dlAllBtn.disabled = true;
+    showEmpty();
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('tokenLimit').addEventListener('input', updateStats);
+const PRESETS = {
+  claude:   { tokens: 6000,  cpp: 4, info: 'Claude free — contexto 200k mas análise segura em partes ≤6k tokens.' },
+  chatgpt:  { tokens: 6000,  cpp: 4, info: 'ChatGPT free (GPT-4o mini) — janela limitada, recomendado ≤6k tokens por parte.' },
+  gemini:   { tokens: 7000,  cpp: 4, info: 'Gemini free (1.5 Flash) — suporta até ~8k tokens por mensagem, 7k conservador.' },
+  deepseek: { tokens: 8000,  cpp: 4, info: 'DeepSeek free (V3/R1) — contexto 64k, 8k por parte é seguro e eficiente.' },
+  qwen:     { tokens: 7000,  cpp: 4, info: 'Qwen free (Qwen2.5) — contexto 32k, 7k por parte para análise confortável.' },
+  custom:   { tokens: 20000, cpp: 4, info: 'Modo custom — define manualmente o limite de tokens conforme a tua necessidade.' },
+};
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const id = btn.dataset.id;
+    const p = PRESETS[id];
+    document.getElementById('tokenLimit').value = p.tokens;
+    document.getElementById('charsPerToken').value = p.cpp;
+    document.getElementById('presetInfo').textContent = p.info;
+    updateStats();
+  });
+});
+// Init info for default (claude)
+document.getElementById('presetInfo').textContent = PRESETS.claude.info;
+
+document.getElementById('charsPerToken').addEventListener('input', updateStats);
+
+// Classify each line as safe-to-cut-after based on local structure only.
+// Works even for deeply obfuscated Lua where depth never returns to 0.
+function classifySafeLines(lines) {
+  const safe = new Uint8Array(lines.length); // 1 = safe after this line
+  let inML = false, mlEq = 0;
+  // Local relative depth: tracks opens/closes on THIS line only.
+  // A line is safe when its NET change is 0 or negative AND it ends a statement.
+  let relDepth = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const t = raw.trim();
+
+    // ── multiline strings ──────────────────────────────────────────
+    if (inML) {
+      const close = ']' + '='.repeat(mlEq) + ']';
+      if (raw.includes(close)) { inML = false; safe[i] = 1; }
+      continue;
+    }
+    const mlM = t.match(/\[(?<eq>=*)\[/);
+    if (mlM) {
+      const eq = mlM.groups.eq.length;
+      const close = ']' + '='.repeat(eq) + ']';
+      if (!t.slice(t.indexOf(mlM[0]) + mlM[0].length).includes(close)) {
+        inML = true; mlEq = eq; continue;
+      }
+    }
+
+    // ── strip comments and strings for keyword counting ───────────
+    const s = t
+      .replace(/--.*$/, '')
+      .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+      .replace(/'(?:[^'\\]|\\.)*'/g, "''");
+
+    let opens = 0, closes = 0;
+    const oRx = /\b(?:function|do|if|while|for|repeat)\b/g;
+    const cRx = /\b(?:end|until)\b/g;
+    let m;
+    while ((m = oRx.exec(s)) !== null) opens++;
+    while ((m = cRx.exec(s)) !== null) closes++;
+    relDepth += opens - closes;
+
+    // ── Safe-cut rules (depth-independent) ────────────────────────
+    // Rule 1: line closes more or equal to what it opened → balanced / closing
+    const balanced = opens <= closes;
+
+    // Rule 2: line looks like a pure statement (assignment, call, goto, return)
+    //   - Simple assignment:  Lxx_yy = ...   or   identifier = ...
+    //   - Function call end:  ends with )  or  identifier(...)
+    //   - goto / return / break
+    //   - end / until standalone
+    const isAssign  = /^[A-Za-z_]\w*(?:\[.*?\])?\s*=\s*/.test(s) && opens === closes;
+    const isCall    = /\)\s*$/.test(s) && opens === closes;
+    const isKeyword = /^(?:end|until|return|break|goto\s+\w+)\b/.test(s);
+    const isEmpty   = s.trim() === '';
+    const isComment = t.startsWith('--');
+
+    if (balanced && (isAssign || isCall || isKeyword || isEmpty || isComment)) {
+      safe[i] = 1;
+    }
+  }
+  return safe;
+}
+
+splitBtn.addEventListener('click', () => {
+  clearLog();
+  log('A analisar o ficheiro...', 'entry');
+
+  const tokenLimit = parseInt(document.getElementById('tokenLimit').value);
+  const cpp        = parseInt(document.getElementById('charsPerToken').value);
+  const charLimit  = tokenLimit * cpp;
+
+  const lines = rawContent.split('\n');
+  log('Total de linhas: ' + lines.length, 'entry');
+
+  const safe = classifySafeLines(lines);
+  const safeCount = safe.reduce((s, v) => s + v, 0);
+  log('Linhas seguras para corte: ' + safeCount, 'ok');
+
+  generatedParts = [];
+  let partLines  = [];
+  let partChars  = 0;
+  let lastSafeLocal = -1; // index within partLines of last safe line
+
+  function flushAt(localEnd) {
+    if (localEnd < 0 || partLines.length === 0) return;
+    const chunk = partLines.splice(0, localEnd + 1);
+    partChars = partLines.reduce((s, l) => s + l.length + 1, 0);
+    lastSafeLocal = -1;
+    const content = chunk.join('\n');
+    const tokens  = Math.ceil(content.length / cpp);
+    generatedParts.push({
+      name: rawFileName + '_part' + (generatedParts.length + 1) + '.lua',
+      content, lines: chunk.length, tokens
+    });
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    partLines.push(line);
+    partChars += line.length + 1;
+
+    if (safe[i]) lastSafeLocal = partLines.length - 1;
+
+    if (partChars >= charLimit) {
+      if (lastSafeLocal >= 0) {
+        flushAt(lastSafeLocal);
+      } else {
+        // Emergency: look back up to 200 lines for ANY non-blank line as fallback
+        let fallback = partLines.length - 1;
+        for (let b = partLines.length - 1; b >= Math.max(0, partLines.length - 200); b--) {
+          if (partLines[b].trim() !== '') { fallback = b; break; }
+        }
+        flushAt(fallback);
+        log('⚠ Corte de emergência na linha ' + (i + 1), 'warn');
+      }
+    }
+  }
+
+  if (partLines.length > 0) {
+    const content = partLines.join('\n');
+    const tokens  = Math.ceil(content.length / cpp);
+    generatedParts.push({
+      name: rawFileName + '_part' + (generatedParts.length + 1) + '.lua',
+      content, lines: partLines.length, tokens
+    });
+  }
+
+  log('Divisão concluída: ' + generatedParts.length + ' ficheiro(s)', 'ok');
+  generatedParts.forEach((p, idx) => {
+    const over = p.tokens > tokenLimit;
+    log(`  Parte ${idx+1}: ${p.lines} linhas, ~${p.tokens} tokens` + (over ? ' ⚠ excede' : ''), over ? 'warn' : 'entry');
+  });
+
+  renderFileList();
+  dlAllBtn.disabled = false;
+  updateStats();
+  if (generatedParts.length > 0) activatePart(0);
+});
+
+function renderFileList() {
+  fileList.innerHTML = '';
+  generatedParts.forEach((part, i) => {
+    const item = document.createElement('div');
+    item.className = 'file-item' + (i === activeIndex ? ' active' : '');
+    const tokenLimit = parseInt(document.getElementById('tokenLimit').value);
+    const over = part.tokens > tokenLimit;
+    item.innerHTML = `
+      <div class="file-icon" style="background:${over ? 'var(--danger)' : 'var(--accent2)'}"></div>
+      <span class="fname">${part.name}</span>
+      <span class="fsize">~${part.tokens >= 1000 ? (part.tokens/1000).toFixed(1)+'k' : part.tokens}t</span>
+      <button class="dl-btn" data-idx="${i}">↓</button>
+    `;
+    item.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('dl-btn')) activatePart(i);
+    });
+    item.querySelector('.dl-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      downloadPart(parseInt(e.target.dataset.idx));
+    });
+    fileList.appendChild(item);
+  });
+}
+
+function activatePart(idx) {
+  activeIndex = idx;
+  const part = generatedParts[idx];
+  editor.value = part.content;
+  editor.style.display = 'block';
+  emptyState.style.display = 'none';
+  toolbar.style.display = 'flex';
+  document.getElementById('activeFileName').textContent = part.name;
+  document.getElementById('activeBadgeLines').textContent = part.lines + ' linhas';
+  document.getElementById('activeBadgeTokens').textContent = '~' + part.tokens.toLocaleString() + ' tokens';
+  document.getElementById('activeDownloadBtn').onclick = () => downloadPart(idx);
+  document.querySelectorAll('.file-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+}
+
+function showEmpty() {
+  editor.style.display = 'none';
+  emptyState.style.display = 'flex';
+  toolbar.style.display = 'none';
+}
+
+function downloadPart(idx) {
+  const part = generatedParts[idx];
+  const blob = new Blob([part.content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = part.name;
+  a.click();
+}
+
+dlAllBtn.addEventListener('click', async () => {
+  if (!window.JSZip) { log('Erro: JSZip não carregou.', 'err'); return; }
+  const zip = new JSZip();
+  generatedParts.forEach(p => zip.file(p.name, p.content));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = rawFileName + '_split.zip';
+  a.click();
+  log('ZIP descarregado com ' + generatedParts.length + ' ficheiros.', 'ok');
+});
+</script>
+</body>
+</html>

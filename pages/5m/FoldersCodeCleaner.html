@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cleaner (Remove Comentários)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root {
+    --accent: #007bff;
+    --accent-hover: #1a86ff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0B1622;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 16px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .back-btn {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.05); color: var(--accent-hover); }
+  .back-btn svg { width: 24px; height: 24px; }
+
+  h1 {
+    font-size: 2.1rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-shadow: 0 0 12px rgba(0,123,255,0.6);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  h1 svg { width: 26px; height: 26px; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,123,255,0.35);
+    color: rgba(255,255,255,0.75);
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-family: inherit;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .tab-btn svg { width: 16px; height: 16px; }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .tab-btn:not(.active):hover { background: rgba(255,255,255,0.08); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .cyber-glass {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,123,255,0.35);
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 24px rgba(0,123,255,0.06);
+    position: relative;
+  }
+
+  .space-y-8 > * + * { margin-top: 32px; }
+  .space-y-4 > * + * { margin-top: 16px; }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0 0 24px 0;
+    color: #fff;
+  }
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+    color: #fff;
+  }
+
+  .dropzone {
+    border: 2px dashed var(--accent);
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .dropzone:hover { background: rgba(255,255,255,0.05); }
+  .dropzone svg { width: 44px; height: 44px; margin: 0 auto 8px auto; display: block; color: var(--accent); }
+  .dropzone p { color: rgba(255,255,255,0.8); margin: 0 0 4px 0; }
+  .dropzone .hint { font-size: 0.8rem; color: rgba(255,255,255,0.4); }
+
+  .or-divider { text-align: center; color: var(--accent); font-weight: 700; margin: 4px 0; }
+
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    background: #2A2F3C;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    color: #fff;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent-hover); }
+  textarea::placeholder { color: rgba(255,255,255,0.4); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    color: #fff;
+    transition: background 0.2s, opacity 0.2s;
+    font-family: inherit;
+  }
+  .btn svg { width: 18px; height: 18px; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary { width: 100%; background: var(--accent); padding: 14px; font-size: 1rem; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+  .btn-sm { padding: 8px 12px; font-size: 0.85rem; }
+  .btn-blue { background: var(--accent); }
+  .btn-blue:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-green { background: #16a34a; }
+  .btn-green:hover:not(:disabled) { background: #15803d; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.85);
+  }
+  .btn-outline:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+  .btn-ghost {
+    background: transparent;
+    color: rgba(255,255,255,0.7);
+    padding: 6px;
+  }
+  .btn-ghost:hover { color: #fff; }
+  .btn-ghost svg { width: 16px; height: 16px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  @media (min-width: 768px) {
+    .grid { grid-template-columns: 1fr auto 1fr; align-items: start; }
+  }
+
+  .arrow-col { display: none; align-items: center; justify-content: center; padding-top: 60px; }
+  @media (min-width: 768px) { .arrow-col { display: flex; } }
+  .arrow-col svg { width: 32px; height: 32px; color: var(--accent); }
+
+  pre {
+    background: #2A2F3C;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 420px;
+  }
+  code { color: rgba(255,255,255,0.9); font-family: "JetBrains Mono", Consolas, Monaco, monospace; }
+
+  .minimized-box { background: #2A2F3C; padding: 16px; border-radius: 8px; color: rgba(255,255,255,0.5); text-align: center; }
+
+  .abs-top-right { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; }
+
+  .hidden { display: none !important; }
+
+  /* Folder mode specifics */
+  .folder-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .folder-summary { color: rgba(255,255,255,0.65); font-size: 0.9rem; }
+  .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .file-list {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    max-height: 340px;
+    overflow-y: auto;
+    background: #171f2a;
+  }
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.88rem;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .file-row.unsupported { opacity: 0.5; }
+  .file-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; }
+  .file-path { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0,123,255,0.15);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .file-badge.copy { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); }
+
+  .result-list { display: flex; flex-direction: column; gap: 10px; }
+  .result-item {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    background: #171f2a;
+    overflow: hidden;
+  }
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .result-path { flex: 1; font-size: 0.88rem; overflow-wrap: anywhere; }
+  .result-body { padding: 0 14px 14px 14px; }
+
+  .note { font-size: 0.78rem; color: rgba(255,255,255,0.4); margin-top: 6px; }
+
+  /* Toast */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; left: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 1000; }
+  .toast {
+    background: #1c2733;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 18px;
+    min-width: 220px;
+    max-width: 320px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    animation: slideIn 0.2s ease-out;
+  }
+  .toast.destructive { border-color: #dc2626; }
+  .toast-title { font-weight: 700; margin-bottom: 4px; font-size: 0.95rem; }
+  .toast-desc { font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+  @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <button class="back-btn" id="backBtn" title="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <h1>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8a2 2 0 0 1-1.42-.587l-2.6-2.6a2 2 0 0 1 0-2.83l7.6-7.6a2 2 0 0 1 2.83 0l4.6 4.6a2 2 0 0 1 0 2.83l-4 4"></path><path d="M6 16l3.5 3.5"></path><path d="M2 22l4-4"></path></svg>
+      Cleaner (Remove Comentários)
+    </h1>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="single" id="tabSingleBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+      Arquivo Único / Colar
+    </button>
+    <button class="tab-btn" data-tab="folder" id="tabFolderBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+      Carregar Pasta
+    </button>
+  </div>
+
+  <!-- ===================== SINGLE FILE / PASTE PANEL ===================== -->
+  <div class="panel active" id="panel-single">
+    <div class="space-y-8">
+      <div class="cyber-glass">
+        <h2>Input Code</h2>
+        <div class="space-y-4">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" class="hidden" accept=".lua,.js,.ts,.jsx,.tsx,.py">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <p>Arraste ou clique para enviar arquivo de código (.lua, .js, .ts, .py, ...)</p>
+          </div>
+          <div class="or-divider">OU</div>
+          <textarea id="originalCode" placeholder="Cole seu código aqui..."></textarea>
+          <button class="btn btn-primary" id="cleanBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8a2 2 0 0 1-1.42-.587l-2.6-2.6a2 2 0 0 1 0-2.83l7.6-7.6a2 2 0 0 1 2.83 0l4.6 4.6a2 2 0 0 1 0 2.83l-4 4"></path><path d="M6 16l3.5 3.5"></path><path d="M2 22l4-4"></path></svg>
+            Limpar Comentários
+          </button>
+        </div>
+      </div>
+
+      <div class="grid hidden" id="resultGrid">
+        <div class="cyber-glass" style="position:relative;">
+          <h3>Código Original</h3>
+          <pre id="originalPre"><code id="originalCodeView"></code></pre>
+          <div class="minimized-box hidden" id="originalMinimized">Código original minimizado</div>
+          <button class="btn btn-ghost" id="toggleMinBtn" style="position:absolute; top:16px; right:16px;">
+            <svg id="minimizeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+          </button>
+        </div>
+
+        <div class="arrow-col">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+
+        <div class="cyber-glass" style="position:relative;">
+          <h3>Código Limpo</h3>
+          <pre><code id="cleanedCodeView"></code></pre>
+          <div class="abs-top-right hidden" id="cleanedActions">
+            <button class="btn btn-sm btn-blue" id="copyBtn">
+              <svg id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span id="copyLabel">Copiar</span>
+            </button>
+            <button class="btn btn-sm btn-green" id="downloadBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FOLDER PANEL ===================== -->
+  <div class="panel" id="panel-folder">
+    <div class="space-y-8">
+      <div class="cyber-glass">
+        <h2>Carregar Pasta</h2>
+        <div class="space-y-4">
+          <div class="dropzone" id="folderDropzone">
+            <input type="file" id="folderInput" class="hidden" webkitdirectory directory multiple>
+            <input type="file" id="filesFallbackInput" class="hidden" multiple accept=".lua,.js,.ts,.jsx,.tsx,.py,*/*">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <p>Toque para selecionar uma pasta do seu dispositivo</p>
+            <p class="hint">Funciona em desktop e mobile. Em alguns navegadores mobile (ex: iOS Safari), a seleção de pasta pode abrir um seletor de múltiplos arquivos como alternativa.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cyber-glass hidden" id="folderCard">
+        <h2 style="margin-bottom:12px;">Arquivos Carregados</h2>
+        <div class="folder-toolbar">
+          <div class="folder-summary" id="folderSummary"></div>
+          <div class="toolbar-actions">
+            <button class="btn btn-sm btn-outline" id="selectAllBtn">Selecionar Todos</button>
+            <button class="btn btn-sm btn-outline" id="selectNoneBtn">Limpar Seleção</button>
+          </div>
+        </div>
+        <div class="file-list" id="fileList"></div>
+        <p class="note">Arquivos com extensão suportada (.lua, .js, .ts, .jsx, .tsx, .py) podem ser selecionados para limpeza. Os demais serão copiados sem alterações no ZIP final.</p>
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary" id="cleanFolderBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8a2 2 0 0 1-1.42-.587l-2.6-2.6a2 2 0 0 1 0-2.83l7.6-7.6a2 2 0 0 1 2.83 0l4.6 4.6a2 2 0 0 1 0 2.83l-4 4"></path><path d="M6 16l3.5 3.5"></path><path d="M2 22l4-4"></path></svg>
+            Limpar Selecionados
+          </button>
+        </div>
+      </div>
+
+      <div class="cyber-glass hidden" id="folderResultsCard">
+        <div class="folder-toolbar">
+          <h2 style="margin:0;">Resultados</h2>
+          <div class="toolbar-actions">
+            <button class="btn btn-sm btn-green" id="downloadZipBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Baixar ZIP Completo
+            </button>
+          </div>
+        </div>
+        <div class="result-list" id="resultList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+  // ============================================================
+  // Shared comment-removal logic
+  // ============================================================
+  function removeCommentsByExtension(code, extension) {
+    if (extension === "lua") {
+      let withoutBlock = code.replace(/--\[\[[\s\S]*?\]\]/g, "");
+      return withoutBlock
+        .split('\n')
+        .map((line) => {
+          let isInString = false, quoteChar = '', result = '';
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if ((char === '"' || char === "'") && (i === 0 || line[i - 1] !== '\\')) {
+              if (!isInString) { quoteChar = char; isInString = true; }
+              else if (quoteChar === char) { isInString = false; }
+              result += char; continue;
+            }
+            if (!isInString && char === '-' && line[i + 1] === '-') break;
+            result += char;
+          }
+          return result.trim() === "" ? null : result.replace(/\s+$/, '');
+        })
+        .filter((l) => l !== null)
+        .join('\n');
+    }
+    if (extension === "js" || extension === "ts" || extension === "jsx" || extension === "tsx") {
+      let withoutBlock = code.replace(/\/\*[\s\S]*?\*\//g, "");
+      return withoutBlock
+        .split('\n')
+        .map((line) => {
+          let isInString = false, quoteChar = '', result = '';
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"' || char === "'" || char === "`") {
+              if (!isInString) { isInString = true; quoteChar = char; }
+              else if (quoteChar === char && line[i - 1] !== '\\') { isInString = false; }
+              result += char; continue;
+            }
+            if (!isInString && char === '/' && line[i + 1] === '/') break;
+            result += char;
+          }
+          return result.trim() === "" ? null : result.replace(/\s+$/, '');
+        })
+        .filter((l) => l !== null)
+        .join('\n');
+    }
+    if (extension === "py") {
+      let withoutBlock = code.replace(/("""|''')[\s\S]*?\1/g, "");
+      return withoutBlock
+        .split('\n')
+        .map((line) => {
+          let isInString = false, quoteChar = '', result = '';
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if ((char === '"' || char === "'") && (i === 0 || line[i - 1] !== '\\')) {
+              if (!isInString) { quoteChar = char; isInString = true; }
+              else if (quoteChar === char) { isInString = false; }
+              result += char; continue;
+            }
+            if (!isInString && char === '#') break;
+            result += char;
+          }
+          return result.trim() === "" ? null : result.replace(/\s+$/, '');
+        })
+        .filter((l) => l !== null)
+        .join('\n');
+    }
+    return code;
+  }
+
+  const SUPPORTED_EXTS = ["lua", "js", "ts", "jsx", "tsx", "py"];
+
+  function getFileExtension(filename) {
+    const parts = filename.split(".");
+    return parts.length > 1 ? parts.pop().toLowerCase() : "lua";
+  }
+
+  function showToast(title, description, variant) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast' + (variant === 'destructive' ? ' destructive' : '');
+    toast.innerHTML = `<div class="toast-title">${title}</div><div class="toast-desc">${description}</div>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.2s';
+      setTimeout(() => toast.remove(), 200);
+    }, 3000);
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  // ============================================================
+  // Tabs
+  // ============================================================
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ============================================================
+  // SINGLE FILE / PASTE PANEL (same behaviour as before)
+  // ============================================================
+  let originalCode = "";
+  let cleanedCode = "";
+  let ext = "lua";
+  let isOriginalMinimized = false;
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const originalCodeInput = document.getElementById('originalCode');
+  const cleanBtn = document.getElementById('cleanBtn');
+  const resultGrid = document.getElementById('resultGrid');
+  const originalPre = document.getElementById('originalPre');
+  const originalCodeView = document.getElementById('originalCodeView');
+  const originalMinimized = document.getElementById('originalMinimized');
+  const toggleMinBtn = document.getElementById('toggleMinBtn');
+  const minimizeIcon = document.getElementById('minimizeIcon');
+  const cleanedCodeView = document.getElementById('cleanedCodeView');
+  const cleanedActions = document.getElementById('cleanedActions');
+  const copyBtn = document.getElementById('copyBtn');
+  const copyIcon = document.getElementById('copyIcon');
+  const copyLabel = document.getElementById('copyLabel');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const backBtn = document.getElementById('backBtn');
+
+  const ICON_MINIMIZE = minimizeIcon.outerHTML;
+  const ICON_MAXIMIZE = '<svg id="minimizeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+  const ICON_COPY = copyIcon.outerHTML;
+  const ICON_CHECK = '<svg id="copyIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      ext = getFileExtension(file.name);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        originalCode = event.target.result;
+        originalCodeInput.value = originalCode;
+      };
+      reader.readAsText(file);
+    }
+  });
+
+  originalCodeInput.addEventListener('input', (e) => { originalCode = e.target.value; });
+
+  cleanBtn.addEventListener('click', () => {
+    if (!originalCode.trim()) {
+      showToast('Erro', 'Por favor insira algum código para limpar.', 'destructive');
+      return;
+    }
+    try {
+      cleanedCode = removeCommentsByExtension(originalCode, ext);
+      originalCodeView.textContent = originalCode;
+      cleanedCodeView.textContent = cleanedCode;
+      resultGrid.classList.remove('hidden');
+      cleanedActions.classList.remove('hidden');
+      showToast('Sucesso', 'Código limpo com sucesso! Todos os comentários removidos.');
+    } catch (err) {
+      showToast('Erro', 'Falha ao limpar o código.', 'destructive');
+    }
+  });
+
+  toggleMinBtn.addEventListener('click', () => {
+    isOriginalMinimized = !isOriginalMinimized;
+    if (isOriginalMinimized) {
+      originalPre.classList.add('hidden');
+      originalMinimized.classList.remove('hidden');
+      minimizeIcon.outerHTML = ICON_MAXIMIZE;
+    } else {
+      originalPre.classList.remove('hidden');
+      originalMinimized.classList.add('hidden');
+      document.getElementById('minimizeIcon').outerHTML = ICON_MINIMIZE;
+    }
+  });
+
+  copyBtn.addEventListener('click', () => {
+    if (!cleanedCode) return;
+    navigator.clipboard.writeText(cleanedCode).then(() => {
+      copyIcon.outerHTML = ICON_CHECK;
+      copyLabel.textContent = 'Copiado!';
+      showToast('Copiado!', 'Código limpo copiado para área de transferência.');
+      setTimeout(() => {
+        document.getElementById('copyIcon').outerHTML = ICON_COPY;
+        copyLabel.textContent = 'Copiar';
+      }, 2000);
+    });
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!cleanedCode) return;
+    downloadBlob(new Blob([cleanedCode], { type: 'text/plain' }), 'codigo-limpo.' + ext);
+    showToast('Download', 'Código limpo baixado.');
+  });
+
+  backBtn.addEventListener('click', () => { if (history.length > 1) history.back(); });
+
+  // ============================================================
+  // FOLDER PANEL
+  // ============================================================
+  // folderFiles: array of {id, path, name, ext, supported, original (text|null), buffer (ArrayBuffer|null), cleaned (text|null), selected (bool)}
+  let folderFiles = [];
+  let folderRootName = "pasta";
+
+  const folderDropzone = document.getElementById('folderDropzone');
+  const folderInput = document.getElementById('folderInput');
+  const filesFallbackInput = document.getElementById('filesFallbackInput');
+  const folderCard = document.getElementById('folderCard');
+  const folderSummary = document.getElementById('folderSummary');
+  const fileListEl = document.getElementById('fileList');
+  const selectAllBtn = document.getElementById('selectAllBtn');
+  const selectNoneBtn = document.getElementById('selectNoneBtn');
+  const cleanFolderBtn = document.getElementById('cleanFolderBtn');
+  const folderResultsCard = document.getElementById('folderResultsCard');
+  const resultList = document.getElementById('resultList');
+  const downloadZipBtn = document.getElementById('downloadZipBtn');
+
+  // Detect whether directory selection actually works; fall back to a plain
+  // multi-file picker on platforms (like iOS Safari) that ignore it.
+  function supportsDirectoryPicker() {
+    const testInput = document.createElement('input');
+    return 'webkitdirectory' in testInput;
+  }
+
+  folderDropzone.addEventListener('click', () => {
+    if (supportsDirectoryPicker()) {
+      folderInput.click();
+    } else {
+      filesFallbackInput.click();
+    }
+  });
+
+  folderInput.addEventListener('change', (e) => handleFileList(e.target.files));
+  filesFallbackInput.addEventListener('change', (e) => handleFileList(e.target.files));
+
+  function handleFileList(fileListRaw) {
+    const rawFiles = Array.from(fileListRaw || []);
+    if (rawFiles.length === 0) return;
+
+    folderFiles = [];
+    folderRootName = "pasta";
+
+    const firstPath = rawFiles[0].webkitRelativePath || rawFiles[0].name;
+    if (firstPath.includes('/')) {
+      folderRootName = firstPath.split('/')[0];
+    }
+
+    const readPromises = rawFiles.map((file, idx) => {
+      const relPath = file.webkitRelativePath || file.name;
+      const extension = getFileExtension(file.name);
+      const supported = SUPPORTED_EXTS.includes(extension);
+
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const entry = {
+            id: 'f' + idx + '_' + Date.now(),
+            path: relPath,
+            name: file.name,
+            ext: extension,
+            supported: supported,
+            original: ev.target.result,
+            buffer: null,
+            file: null,
+            cleaned: null,
+            selected: supported,
+          };
+          resolve(entry);
+        };
+        reader.onerror = () => {
+          resolve({
+            id: 'f' + idx + '_' + Date.now(),
+            path: relPath,
+            name: file.name,
+            ext: extension,
+            supported: false,
+            original: null,
+            buffer: null,
+            cleaned: null,
+            selected: false,
+            error: true,
+          });
+        };
+        if (supported) {
+          reader.readAsText(file);
+        } else {
+          resolve({
+            id: 'f' + idx + '_' + Date.now(),
+            path: relPath,
+            name: file.name,
+            ext: extension,
+            supported: false,
+            original: null,
+            buffer: null,
+            file: file,
+            cleaned: null,
+            selected: false,
+          });
+          return;
+        }
+      });
+    });
+
+    Promise.all(readPromises).then((entries) => {
+      folderFiles = entries;
+      folderResultsCard.classList.add('hidden');
+      resultList.innerHTML = '';
+      renderFileList();
+      folderCard.classList.remove('hidden');
+      showToast('Pasta carregada', folderFiles.length + ' arquivo(s) encontrado(s).');
+    });
+  }
+
+  function renderFileList() {
+    const supportedCount = folderFiles.filter((f) => f.supported).length;
+    const selectedCount = folderFiles.filter((f) => f.supported && f.selected).length;
+    folderSummary.textContent = `${folderFiles.length} arquivo(s) no total · ${supportedCount} suportado(s) · ${selectedCount} selecionado(s)`;
+
+    fileListEl.innerHTML = '';
+    folderFiles.forEach((f) => {
+      const row = document.createElement('div');
+      row.className = 'file-row' + (f.supported ? '' : ' unsupported');
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = f.selected;
+      checkbox.disabled = !f.supported;
+      checkbox.addEventListener('change', () => {
+        f.selected = checkbox.checked;
+        renderFileList();
+      });
+
+      const pathSpan = document.createElement('span');
+      pathSpan.className = 'file-path';
+      pathSpan.textContent = f.path;
+      pathSpan.title = f.path;
+
+      const badge = document.createElement('span');
+      badge.className = 'file-badge' + (f.supported ? '' : ' copy');
+      badge.textContent = f.supported ? ('.' + f.ext) : 'cópia direta';
+
+      row.appendChild(checkbox);
+      row.appendChild(pathSpan);
+      row.appendChild(badge);
+      fileListEl.appendChild(row);
+    });
+  }
+
+  selectAllBtn.addEventListener('click', () => {
+    folderFiles.forEach((f) => { if (f.supported) f.selected = true; });
+    renderFileList();
+  });
+
+  selectNoneBtn.addEventListener('click', () => {
+    folderFiles.forEach((f) => { if (f.supported) f.selected = false; });
+    renderFileList();
+  });
+
+  cleanFolderBtn.addEventListener('click', () => {
+    const targets = folderFiles.filter((f) => f.supported && f.selected);
+    if (targets.length === 0) {
+      showToast('Erro', 'Selecione ao menos um arquivo suportado para limpar.', 'destructive');
+      return;
+    }
+    try {
+      targets.forEach((f) => {
+        f.cleaned = removeCommentsByExtension(f.original, f.ext);
+      });
+      renderResults();
+      folderResultsCard.classList.remove('hidden');
+      showToast('Sucesso', targets.length + ' arquivo(s) limpo(s) com sucesso!');
+    } catch (err) {
+      showToast('Erro', 'Falha ao limpar um ou mais arquivos.', 'destructive');
+    }
+  });
+
+  function renderResults() {
+    resultList.innerHTML = '';
+    const cleanedFiles = folderFiles.filter((f) => f.cleaned !== null);
+    cleanedFiles.forEach((f) => {
+      const item = document.createElement('div');
+      item.className = 'result-item';
+
+      const header = document.createElement('div');
+      header.className = 'result-header';
+
+      const pathSpan = document.createElement('span');
+      pathSpan.className = 'result-path';
+      pathSpan.textContent = f.path;
+
+      const viewBtn = document.createElement('button');
+      viewBtn.className = 'btn btn-sm btn-outline';
+      viewBtn.textContent = 'Ver Código';
+
+      const copyFileBtn = document.createElement('button');
+      copyFileBtn.className = 'btn btn-sm btn-blue';
+      copyFileBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copiar`;
+      copyFileBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(f.cleaned).then(() => {
+          copyFileBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Copiado!`;
+          showToast('Copiado!', f.name + ' copiado para área de transferência.');
+          setTimeout(() => {
+            copyFileBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copiar`;
+          }, 2000);
+        });
+      });
+
+      const dlBtn = document.createElement('button');
+      dlBtn.className = 'btn btn-sm btn-green';
+      dlBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Baixar`;
+      dlBtn.addEventListener('click', () => {
+        downloadBlob(new Blob([f.cleaned], { type: 'text/plain' }), f.name);
+        showToast('Download', f.name + ' baixado.');
+      });
+
+      const body = document.createElement('div');
+      body.className = 'result-body hidden';
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = f.cleaned;
+      pre.appendChild(code);
+      body.appendChild(pre);
+
+      viewBtn.addEventListener('click', () => {
+        const isHidden = body.classList.toggle('hidden');
+        viewBtn.textContent = isHidden ? 'Ver Código' : 'Ocultar Código';
+      });
+
+      header.appendChild(pathSpan);
+      header.appendChild(viewBtn);
+      header.appendChild(copyFileBtn);
+      header.appendChild(dlBtn);
+      item.appendChild(header);
+      item.appendChild(body);
+      resultList.appendChild(item);
+    });
+  }
+
+  downloadZipBtn.addEventListener('click', () => {
+    if (typeof JSZip === 'undefined') {
+      showToast('Erro', 'Biblioteca de ZIP não carregou. Verifique sua conexão.', 'destructive');
+      return;
+    }
+    if (folderFiles.length === 0) {
+      showToast('Erro', 'Nenhuma pasta carregada.', 'destructive');
+      return;
+    }
+    const zip = new JSZip();
+    folderFiles.forEach((f) => {
+      if (f.cleaned !== null) {
+        zip.file(f.path, f.cleaned);
+      } else if (f.supported) {
+        zip.file(f.path, f.original);
+      } else if (f.file) {
+        zip.file(f.path, f.file);
+      }
+    });
+    zip.generateAsync({ type: 'blob' }).then((blob) => {
+      downloadBlob(blob, folderRootName + '-limpo.zip');
+      showToast('Download', 'ZIP gerado com sucesso.');
+    }).catch(() => {
+      showToast('Erro', 'Falha ao gerar o ZIP.', 'destructive');
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ox_inventory Items Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: rgba(30, 41, 59, 0.6);
+    border-radius: 12px;
+    border: 1px solid #334155;
+  }
+  h1 {
+    color: #38bdf8;
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+  header p { color: #94a3b8; font-size: 0.95rem; }
+  .panel {
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .panel h2 {
+    color: #38bdf8;
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #334155;
+  }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.9rem;
+    resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: #38bdf8; }
+  .btn {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+  .btn:hover { background: #0ea5e9; transform: translateY(-1px); }
+  .btn-secondary { background: #475569; color: #e2e8f0; }
+  .btn-secondary:hover { background: #64748b; }
+  .btn-success { background: #22c55e; color: #0f172a; }
+  .btn-success:hover { background: #16a34a; }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .items-list { display: flex; flex-direction: column; gap: 10px; }
+  .item-row {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 15px;
+    transition: border-color 0.2s;
+  }
+  .item-row:hover { border-color: #38bdf8; }
+  .item-row.disabled { opacity: 0.5; }
+  .item-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .item-name {
+    font-family: 'Consolas', monospace;
+    color: #fbbf24;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: rgba(51, 65, 85, 0.3);
+    padding: 10px;
+    border-radius: 6px;
+  }
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field input[type="text"], .field input[type="number"] {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  .field input[type="text"]:disabled, .field input[type="number"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .field input:focus { outline: none; border-color: #38bdf8; }
+  .bool-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+  .bool-input input:disabled { opacity: 0.4; cursor: not-allowed; }
+  .bool-value {
+    font-family: 'Consolas', monospace;
+    color: #22c55e;
+    font-weight: 600;
+  }
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .custom-toggle {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-left: auto;
+  }
+  .output-area {
+    width: 100%;
+    min-height: 300px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.85rem;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: #22c55e;
+    color: #0f172a;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #64748b;
+    font-style: italic;
+  }
+  .info-badge {
+    display: inline-block;
+    background: #334155;
+    color: #94a3b8;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📦 ox_inventory Items Generator</h1>
+    <p>Convert item lists into ox_inventory Lua format with custom properties</p>
+  </header>
+
+  <div class="panel">
+    <h2>1. Insert Item List</h2>
+    <textarea id="inputList" placeholder='"rubber",
+"steel",
+"metalscrap",
+"glass",'></textarea>
+    <div class="btn-row">
+      <button class="btn" onclick="parseItems()">Parse Items</button>
+      <button class="btn btn-secondary" onclick="loadExample()">Load Example</button>
+      <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Configure Items <span class="info-badge">Enable "Custom" to override defaults</span></h2>
+    <div class="btn-row" style="margin-bottom: 15px;">
+      <button class="btn btn-secondary" onclick="toggleAll(true)">Select All</button>
+      <button class="btn btn-secondary" onclick="toggleAll(false)">Deselect All</button>
+      <button class="btn btn-secondary" onclick="resetAllDefaults()">Reset to Defaults</button>
+    </div>
+    <div class="items-list" id="itemsList">
+      <div class="empty-state">No items parsed yet. Insert a list above and click "Parse Items".</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>3. Generated Output</h2>
+    <div class="btn-row" style="margin-bottom: 12px;">
+      <button class="btn btn-success" onclick="generateOutput()">Generate Output</button>
+      <button class="btn" onclick="copyOutput()">📋 Copy to Clipboard</button>
+      <button class="btn btn-secondary" onclick="downloadOutput()">⬇ Download .lua</button>
+    </div>
+    <textarea id="outputArea" class="output-area" readonly placeholder="Click 'Generate Output' to see the result..."></textarea>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+let parsedItems = [];
+
+function parseItems() {
+  const input = document.getElementById('inputList').value;
+  const items = [];
+  input.split(/[,\n]+/).forEach(item => {
+    const name = item.trim().replace(/^["']|["']$/g, '').trim();
+    if (name && !items.includes(name)) items.push(name);
+  });
+
+  if (items.length === 0) {
+    showToast('No valid items found!', true);
+    return;
+  }
+
+  parsedItems = items;
+  renderItems();
+  showToast(`Parsed ${items.length} item(s)`);
+}
+
+function renderItems() {
+  const container = document.getElementById('itemsList');
+  container.innerHTML = '';
+
+  parsedItems.forEach((name, idx) => {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.dataset.name = name;
+    row.dataset.idx = idx;
+
+    row.innerHTML = `
+      <div class="item-header">
+        <input type="checkbox" class="include" checked onchange="toggleRow(${idx})">
+        <span class="item-name">['${name}']</span>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-label">
+            <input type="checkbox" class="custom-label" onchange="toggleField(${idx}, 'label')">
+            <span>Label</span>
+            <span class="custom-toggle">Custom</span>
+          </div>
+          <input type="text" class="label-input" value="${name}" disabled>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <input type="checkbox" class="custom-weight" onchange="toggleField(${idx}, 'weight')">
+            <span>Weight</span>
+            <span class="custom-toggle">Custom</span>
+          </div>
+          <input type="number" class="weight-input" value="1" min="0" disabled>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <input type="checkbox" class="custom-stack" onchange="toggleField(${idx}, 'stack')">
+            <span>Stack</span>
+            <span class="custom-toggle">Custom</span>
+          </div>
+          <div class="bool-input">
+            <input type="checkbox" class="stack-input" checked disabled>
+            <span class="bool-value">true</span>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <input type="checkbox" class="custom-close" onchange="toggleField(${idx}, 'close')">
+            <span>Close</span>
+            <span class="custom-toggle">Custom</span>
+          </div>
+          <div class="bool-input">
+            <input type="checkbox" class="close-input" checked disabled>
+            <span class="bool-value">true</span>
+          </div>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <div class="field-label">
+            <input type="checkbox" class="custom-desc" onchange="toggleField(${idx}, 'desc')">
+            <span>Description</span>
+            <span class="custom-toggle">Custom (only included if enabled)</span>
+          </div>
+          <input type="text" class="desc-input" placeholder="Item description..." disabled>
+        </div>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function toggleField(idx, field) {
+  const row = document.querySelectorAll('.item-row')[idx];
+  const customCheckbox = row.querySelector(`.custom-${field}`);
+  const enabled = customCheckbox.checked;
+
+  if (field === 'label') {
+    row.querySelector('.label-input').disabled = !enabled;
+  } else if (field === 'weight') {
+    row.querySelector('.weight-input').disabled = !enabled;
+  } else if (field === 'stack') {
+    const input = row.querySelector('.stack-input');
+    input.disabled = !enabled;
+    row.querySelector('.bool-value').textContent = input.checked ? 'true' : 'false';
+    input.onchange = () => {
+      row.querySelector('.bool-value').textContent = input.checked ? 'true' : 'false';
+    };
+  } else if (field === 'close') {
+    const input = row.querySelector('.close-input');
+    input.disabled = !enabled;
+    row.querySelector('.bool-value').textContent = input.checked ? 'true' : 'false';
+    input.onchange = () => {
+      row.querySelector('.bool-value').textContent = input.checked ? 'true' : 'false';
+    };
+  } else if (field === 'desc') {
+    row.querySelector('.desc-input').disabled = !enabled;
+  }
+}
+
+function toggleRow(idx) {
+  const row = document.querySelectorAll('.item-row')[idx];
+  const include = row.querySelector('.include').checked;
+  row.classList.toggle('disabled', !include);
+}
+
+function toggleAll(state) {
+  document.querySelectorAll('.item-row').forEach(row => {
+    row.querySelector('.include').checked = state;
+    row.classList.toggle('disabled', !state);
+  });
+}
+
+function resetAllDefaults() {
+  document.querySelectorAll('.item-row').forEach((row, idx) => {
+    ['label', 'weight', 'stack', 'close', 'desc'].forEach(f => {
+      const cb = row.querySelector(`.custom-${f}`);
+      if (cb.checked) {
+        cb.checked = false;
+        toggleField(idx, f);
+      }
+    });
+    // Reset values to defaults
+    row.querySelector('.label-input').value = row.dataset.name;
+    row.querySelector('.weight-input').value = 1;
+    const stackInput = row.querySelector('.stack-input');
+    stackInput.checked = true;
+    row.querySelector('.bool-value').textContent = 'true';
+    row.querySelector('.close-input').checked = true;
+    row.querySelectorAll('.bool-value')[1].textContent = 'true';
+    row.querySelector('.desc-input').value = '';
+  });
+  showToast('All items reset to defaults');
+}
+
+function escapeString(str) {
+  return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function generateOutput() {
+  const rows = document.querySelectorAll('.item-row');
+  let output = '';
+  let count = 0;
+
+  rows.forEach(row => {
+    if (!row.querySelector('.include').checked) return;
+
+    const name = row.dataset.name;
+    const customLabel = row.querySelector('.custom-label').checked;
+    const customWeight = row.querySelector('.custom-weight').checked;
+    const customStack = row.querySelector('.custom-stack').checked;
+    const customClose = row.querySelector('.custom-close').checked;
+    const customDesc = row.querySelector('.custom-desc').checked;
+
+    const label = customLabel ? row.querySelector('.label-input').value : name;
+    const weight = customWeight ? row.querySelector('.weight-input').value : 1;
+    const stack = customStack ? row.querySelector('.stack-input').checked : true;
+    const close = customClose ? row.querySelector('.close-input').checked : true;
+    const desc = customDesc ? row.querySelector('.desc-input').value.trim() : '';
+
+    output += `['${name}'] = {\n`;
+    output += `    label = '${escapeString(label)}',\n`;
+    output += `    weight = ${weight},\n`;
+    output += `    stack = ${stack},\n`;
+    output += `    close = ${close},\n`;
+    if (desc) output += `    description = '${escapeString(desc)}',\n`;
+    output += `},\n\n`;
+    count++;
+  });
+
+  document.getElementById('outputArea').value = output.trim();
+  if (count === 0) {
+    showToast('No items selected!', true);
+  } else {
+    showToast(`Generated ${count} item(s)`);
+  }
+}
+
+function copyOutput() {
+  const output = document.getElementById('outputArea');
+  if (!output.value) {
+    showToast('Nothing to copy!', true);
+    return;
+  }
+  output.select();
+  document.execCommand('copy');
+  showToast('Copied to clipboard!');
+}
+
+function downloadOutput() {
+  const output = document.getElementById('outputArea').value;
+  if (!output) {
+    showToast('Nothing to download!', true);
+    return;
+  }
+  const blob = new Blob([output], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'items.lua';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Downloaded items.lua');
+}
+
+function loadExample() {
+  document.getElementById('inputList').value = `"rubber",
+"steel",
+"metalscrap",
+"glass",`;
+  parseItems();
+}
+
+function clearAll() {
+  document.getElementById('inputList').value = '';
+  document.getElementById('outputArea').value = '';
+  document.getElementById('itemsList').innerHTML = '<div class="empty-state">No items parsed yet. Insert a list above and click "Parse Items".</div>';
+  parsedItems = [];
+}
+
+function showToast(message, isError = false) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.style.background = isError ? '#ef4444' : '#22c55e';
+  toast.style.color = isError ? '#fff' : '#0f172a';
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// Auto-generate on any change
+document.addEventListener('input', (e) => {
+  if (e.target.matches('.item-row input')) {
+    generateOutput();
+  }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.matches('.item-row input')) {
+    generateOutput();
+  }
+});
+</script>
+</body>
+</html>

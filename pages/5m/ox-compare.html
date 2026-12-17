@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparador de Itens · items.lua</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322d3ee' stroke-width='2'%3E%3Cpath d='M16 3h5v5M8 3H3v5M21 3l-7 7M3 3l7 7M16 21h5v-5M8 21H3v-5M21 21l-7-7M3 21l7-7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono/latin-400.css">
+<style>
+  :root{
+    --bg:#070b12; --panel:#0e1522; --panel2:#0a101b; --border:rgba(148,163,184,.13);
+    --border2:rgba(148,163,184,.24); --text:#e7edf5; --muted:#8494ab; --dim:#5b6b82;
+    --ca:#38bdf8; --cb:#fbbf24; --ok:#34d399; --bad:#fb7185; --acc:#818cf8; --cyan:#22d3ee;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh; -webkit-font-smoothing:antialiased; position:relative;
+  }
+  body::before{
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(900px 480px at 12% -6%, rgba(56,189,248,.10), transparent 60%),
+      radial-gradient(900px 480px at 88% -6%, rgba(251,191,36,.07), transparent 60%),
+      radial-gradient(1100px 600px at 50% 115%, rgba(129,140,248,.10), transparent 60%);
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px;position:relative;z-index:1}
+  .mono{font-family:var(--mono)}
+
+  /* ---------- header ---------- */
+  header{padding:34px 0 10px}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:15px}
+  .logo{
+    width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#1d4ed8,#0891b2); box-shadow:0 10px 28px rgba(14,116,233,.35);
+  }
+  .brand h1{font-size:25px;font-weight:700;letter-spacing:-.4px}
+  .brand h1 span{background:linear-gradient(90deg,var(--ca),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{color:var(--muted);font-size:13.5px;margin-top:3px}
+  .hbtns{display:flex;gap:10px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.4px;
+    color:var(--cyan);border:1px solid rgba(34,211,238,.3);background:rgba(34,211,238,.07);
+    padding:4px 10px;border-radius:99px;margin-top:6px;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border2);
+    background:#131b2a;color:var(--text);padding:10px 16px;border-radius:11px;cursor:pointer;
+    font:600 13.5px 'Inter',sans-serif;transition:.18s;white-space:nowrap;
+  }
+  .btn:hover{border-color:#43567222;background:#182234;transform:translateY(-1px)}
+  .btn.primary{
+    background:linear-gradient(135deg,#6366f1,#06b6d4);border:1px solid transparent;color:#fff;
+    box-shadow:0 8px 24px rgba(59,130,246,.35);
+  }
+  .btn.primary:hover{filter:brightness(1.12)}
+  .btn.ghost{background:transparent}
+  .btn.big{padding:13px 22px;font-size:14.5px;border-radius:12px;width:100%}
+  .btn svg{flex:none}
+
+  /* ---------- sections ---------- */
+  section{margin-top:26px}
+  .sec-title{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .sec-title .num{
+    width:26px;height:26px;border-radius:8px;background:#1a2436;border:1px solid var(--border2);
+    display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--cyan);
+  }
+  .sec-title h2{font-size:16px;font-weight:700}
+  .sec-title small{color:var(--dim);font-size:12.5px;margin-left:4px}
+
+  /* ---------- upload ---------- */
+  .uploads{display:grid;grid-template-columns:1fr 54px 1fr;gap:14px;align-items:stretch}
+  .vs{display:flex;align-items:center;justify-content:center}
+  .vs b{
+    width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:#111a2b;border:1px solid var(--border2);font-size:12.5px;color:var(--muted);letter-spacing:.5px;
+  }
+  .fcard{background:linear-gradient(180deg,rgba(20,29,46,.65),rgba(13,19,31,.65));border:1px solid var(--border);border-radius:18px;padding:16px}
+  .fcard-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  .fdot{width:9px;height:9px;border-radius:50%}
+  .f-a .fdot{background:var(--ca);box-shadow:0 0 10px var(--ca)}
+  .f-b .fdot{background:var(--cb);box-shadow:0 0 10px var(--cb)}
+  .fcard-head h3{font-size:14px;font-weight:700}
+  .fchip{margin-left:auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid var(--border);color:var(--dim)}
+  .fchip.on{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+  .dropzone{
+    position:relative;border:1.5px dashed #31415d;border-radius:14px;background:rgba(9,14,24,.55);
+    min-height:172px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:.22s;padding:20px;text-align:center;
+  }
+  .dropzone:hover{border-color:#4d648a;background:rgba(17,25,41,.7)}
+  .dropzone.drag{border-color:var(--cyan);background:rgba(34,211,238,.06);box-shadow:0 0 0 4px rgba(34,211,238,.09);transform:scale(1.012)}
+  .dropzone.loaded{border-style:solid;border-color:#2c3d5b}
+  .dz-icon{width:44px;height:44px;margin:0 auto 10px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#152036;color:var(--muted)}
+  .dz-title{font-weight:700;font-size:14.5px}
+  .dz-sub{color:var(--muted);font-size:12.8px;margin-top:4px}
+  .dz-or{margin-top:10px;font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px}
+  .dz-file{display:flex;align-items:center;gap:13px;text-align:left;width:100%}
+  .dz-ficon{width:46px;height:46px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#16233b;color:var(--cyan)}
+  .dz-meta{min-width:0;flex:1}
+  .dz-name{font-weight:700;font-size:14px;word-break:break-all}
+  .dz-info{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .dz-info b{color:var(--ok)}
+  .dz-warn{margin-top:6px;font-size:11.8px;color:var(--cb);background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);display:inline-block;padding:2px 8px;border-radius:7px}
+  .dz-clear{
+    flex:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--border2);background:#131c2d;
+    color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .dz-clear:hover{color:#fff;border-color:var(--bad);background:rgba(251,113,133,.12)}
+  .dz-hint{margin-top:12px;font-size:11.5px;color:var(--dim)}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .stat{
+    background:linear-gradient(180deg,rgba(20,29,46,.6),rgba(13,19,31,.6));border:1px solid var(--border);
+    border-radius:14px;padding:15px 14px;text-align:center;transition:.2s;
+  }
+  .stat:hover{transform:translateY(-2px);border-color:var(--border2)}
+  .stat-v{font-size:26px;font-weight:700;font-family:var(--mono);line-height:1.1}
+  .stat-l{font-size:11.3px;color:var(--muted);margin-top:6px;font-weight:600}
+  .stat-s{font-size:10.5px;color:var(--dim);margin-top:3px}
+
+  /* ---------- workspace ---------- */
+  .workgrid{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+  .panel{background:linear-gradient(180deg,rgba(20,29,46,.6),rgba(13,19,31,.6));border:1px solid var(--border);border-radius:16px;padding:18px}
+  .panel h3{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .opt{margin-bottom:16px}
+  .opt-label{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px}
+  .seg{display:flex;background:#0a111e;border:1px solid var(--border);border-radius:11px;padding:3px;gap:3px}
+  .seg label{flex:1}
+  .seg input{display:none}
+  .seg span{
+    display:block;text-align:center;padding:8px 6px;border-radius:8px;font-size:12.5px;font-weight:600;
+    color:var(--muted);cursor:pointer;transition:.16s;user-select:none;
+  }
+  .seg span:hover{color:var(--text)}
+  .seg input:checked + span{background:#1d2a3f;color:#fff;box-shadow:inset 0 0 0 1px #35486a}
+  .merge-info{
+    font-size:12.8px;color:var(--muted);background:#0a111e;border:1px solid var(--border);border-radius:11px;
+    padding:11px 13px;margin-bottom:16px;line-height:1.5;
+  }
+  .merge-info b{color:var(--cyan);font-family:var(--mono)}
+
+  /* ---------- list ---------- */
+  .list-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{
+    border:1px solid var(--border);background:#0d1524;color:var(--muted);border-radius:99px;cursor:pointer;
+    padding:7px 13px;font:600 12.5px 'Inter',sans-serif;transition:.16s;display:inline-flex;gap:7px;align-items:center;
+  }
+  .tab:hover{color:var(--text);border-color:var(--border2)}
+  .tab.on{background:linear-gradient(135deg,rgba(99,102,241,.25),rgba(6,182,212,.22));color:#fff;border-color:rgba(99,102,241,.5)}
+  .tab .cnt{font-family:var(--mono);font-size:11px;background:rgba(148,163,184,.14);padding:1px 7px;border-radius:99px}
+  .search{
+    margin-left:auto;display:flex;align-items:center;gap:8px;background:#0a111e;border:1px solid var(--border);
+    border-radius:10px;padding:7px 12px;min-width:220px;
+  }
+  .search svg{color:var(--dim);flex:none}
+  .search input{background:none;border:none;outline:none;color:var(--text);font:400 13px 'Inter',sans-serif;width:100%}
+  .search input::placeholder{color:var(--dim)}
+  .list{max-height:600px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+  .list::-webkit-scrollbar,.codebox::-webkit-scrollbar,.diff::-webkit-scrollbar{width:9px;height:9px}
+  .list::-webkit-scrollbar-thumb,.codebox::-webkit-scrollbar-thumb,.diff::-webkit-scrollbar-thumb{background:#243350;border-radius:9px}
+  .list::-webkit-scrollbar-track,.codebox::-webkit-scrollbar-track,.diff::-webkit-scrollbar-track{background:transparent}
+  .row{border:1px solid var(--border);border-radius:12px;background:#0c1320;overflow:hidden;transition:.16s}
+  .row:hover{border-color:var(--border2)}
+  .row.open{border-color:#35486a;background:#0d1626}
+  .row-head{
+    display:grid;grid-template-columns:48px minmax(150px,1.25fr) minmax(110px,1fr) 72px 118px 22px;
+    gap:12px;align-items:center;padding:11px 14px;cursor:pointer;
+  }
+  .row-head:hover{background:rgba(148,163,184,.04)}
+  .ob{
+    display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:6px;
+    font:700 10px var(--mono);margin-right:3px;
+  }
+  .o-a{background:rgba(56,189,248,.15);color:var(--ca);border:1px solid rgba(56,189,248,.4)}
+  .o-b{background:rgba(251,191,36,.13);color:var(--cb);border:1px solid rgba(251,191,36,.4)}
+  .row-name{font-family:var(--mono);font-size:13px;font-weight:400;word-break:break-all}
+  .row-label{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-weight{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right}
+  .pill{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;text-align:center;display:inline-block;white-space:nowrap}
+  .p-a{color:var(--ca);background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35)}
+  .p-b{color:var(--cb);background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.35)}
+  .p-same{color:var(--ok);background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.35)}
+  .p-diff{color:var(--bad);background:rgba(251,113,133,.09);border:1px solid rgba(251,113,133,.35)}
+  .row-chev{color:var(--dim);transition:transform .22s;display:flex}
+  .row.open .row-chev{transform:rotate(180deg);color:var(--cyan)}
+  .row-body{border-top:1px solid var(--border);padding:13px 14px;background:#090f1a}
+  .codebox{
+    background:#060a12;border:1px solid var(--border);border-radius:10px;padding:13px 15px;overflow:auto;max-height:340px;
+  }
+  .codebox pre{font:400 12px/1.62 var(--mono);color:#c7d3e4;white-space:pre}
+  .diff{max-height:340px;overflow:auto;background:#060a12;border:1px solid var(--border);border-radius:10px;padding:8px 0}
+  .dl{font:400 12px/1.7 var(--mono);padding:0 14px;white-space:pre;display:flex;gap:10px}
+  .dl .mk{width:12px;flex:none;text-align:center;user-select:none}
+  .ds{color:#74839b}
+  .dd{background:rgba(251,113,133,.09);color:#fda4af}
+  .dd .mk{color:var(--bad)}
+  .da{background:rgba(52,211,153,.09);color:#86efac}
+  .da .mk{color:var(--ok)}
+  .diffnote{display:flex;gap:16px;font-size:11.5px;color:var(--muted);margin-bottom:8px}
+  .nda{color:var(--bad)} .ndb{color:var(--ok)}
+  .empty-msg{padding:44px 20px;text-align:center;color:var(--dim);font-size:13.5px;border:1px dashed var(--border2);border-radius:12px}
+
+  /* ---------- output ---------- */
+  .out-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+  .out-head h2{font-size:16px;font-weight:700}
+  .out-meta{color:var(--dim);font-size:12px;font-family:var(--mono)}
+  .out-actions{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+  .out-pre-wrap{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#060a12}
+  .out-bar{display:flex;align-items:center;gap:6px;padding:9px 14px;background:#0b1220;border-bottom:1px solid var(--border)}
+  .out-bar i{width:11px;height:11px;border-radius:50%}
+  .out-bar span{margin-left:8px;font:400 11.5px var(--mono);color:var(--dim)}
+  #outPre{font:400 12px/1.6 var(--mono);color:#b9c8dd;padding:16px 18px;overflow:auto;max-height:480px;white-space:pre}
+
+  footer{padding:36px 0 30px;text-align:center;color:var(--dim);font-size:12px}
+  footer b{color:var(--muted)}
+
+  /* ---------- toasts ---------- */
+  #toasts{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:9px;z-index:99}
+  .toast{
+    background:#101a2c;border:1px solid rgba(52,211,153,.4);color:var(--text);border-radius:12px;
+    padding:11px 16px;font-size:13px;font-weight:600;box-shadow:0 12px 34px rgba(0,0,0,.5);
+    opacity:0;transform:translateX(18px);transition:.32s cubic-bezier(.2,.7,.3,1);max-width:340px;
+  }
+  .toast.err{border-color:rgba(251,113,133,.5)}
+  .toast.show{opacity:1;transform:none}
+
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .rise{animation:rise .5s cubic-bezier(.2,.7,.3,1) both}
+
+  @media (max-width:980px){
+    .workgrid{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (max-width:860px){
+    .uploads{grid-template-columns:1fr}
+    .vs{padding:2px 0}
+    .row-head{display:flex;flex-wrap:wrap;gap:8px}
+    .row-weight{text-align:left}
+    .row-chev{margin-left:auto}
+    .search{margin-left:0;width:100%}
+  }
+  @media (max-width:640px){ .stats{grid-template-columns:repeat(2,1fr)} }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="hrow">
+    <div class="brand">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M8 3H3v5M21 3l-7 7M3 3l7 7M16 21h5v-5M8 21H3v-5M21 21l-7-7M3 21l7-7"/></svg>
+      </div>
+      <div>
+        <h1>Comparador de <span>Itens</span></h1>
+        <p>Compara dois ficheiros <b>items.lua</b>, deteta itens em falta ou repetidos e gera uma versão única</p>
+        <span class="chip">⚙ compatível com ox_inventory</span>
+      </div>
+    </div>
+    <div class="hbtns">
+      <button class="btn" id="btnSamples">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Carregar exemplos
+      </button>
+      <button class="btn ghost" id="btnReset">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg>
+        Recomeçar
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1 · UPLOAD -->
+  <section>
+    <div class="sec-title"><span class="num">1</span><h2>Carregar ficheiros</h2><small>arrasta e larga ou clica para procurar</small></div>
+    <div class="uploads">
+      <div class="fcard f-a">
+        <div class="fcard-head"><span class="fdot"></span><h3>Ficheiro A</h3><span class="fchip" id="chip-a">vazio</span></div>
+        <div class="dropzone" id="zone-a">
+          <input type="file" id="file-a" accept=".lua,.txt" hidden>
+          <div id="dz-a"></div>
+        </div>
+      </div>
+      <div class="vs"><b>VS</b></div>
+      <div class="fcard f-b">
+        <div class="fcard-head"><span class="fdot"></span><h3>Ficheiro B</h3><span class="fchip" id="chip-b">vazio</span></div>
+        <div class="dropzone" id="zone-b">
+          <input type="file" id="file-b" accept=".lua,.txt" hidden>
+          <div id="dz-b"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · RESULTADOS -->
+  <section id="results" hidden>
+    <div class="sec-title"><span class="num">2</span><h2>Resultado da comparação</h2></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <!-- 3 + 4 · OPÇÕES / LISTA -->
+  <section id="workspace" hidden>
+    <div class="workgrid">
+      <div>
+        <div class="panel">
+          <div class="sec-title" style="margin-bottom:14px"><span class="num">3</span><h2>Opções de união</h2></div>
+          <div class="merge-info" id="mergeInfo"></div>
+          <div class="opt">
+            <div class="opt-label">Itens repetidos — manter versão de</div>
+            <div class="seg">
+              <label><input type="radio" name="priority" value="a" checked><span>Ficheiro A</span></label>
+              <label><input type="radio" name="priority" value="b"><span>Ficheiro B</span></label>
+            </div>
+          </div>
+          <div class="opt">
+            <div class="opt-label">Ordem dos itens</div>
+            <div class="seg">
+              <label><input type="radio" name="order" value="original" checked><span>Original (A → B)</span></label>
+              <label><input type="radio" name="order" value="alpha"><span>Alfabética</span></label>
+            </div>
+          </div>
+          <div class="opt">
+            <div class="opt-label">Formato de saída</div>
+            <div class="seg">
+              <label><input type="radio" name="format" value="return" checked><span>return { … }</span></label>
+              <label><input type="radio" name="format" value="local"><span>local items</span></label>
+            </div>
+          </div>
+          <button class="btn primary big" id="btnGen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            Gerar ficheiro unificado
+          </button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title" style="margin-bottom:12px"><span class="num">4</span><h2>Itens</h2><small id="listCount"></small></div>
+        <div class="list-head">
+          <div class="tabs" id="tabs"></div>
+          <div class="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="search" placeholder="Procurar por nome ou label…">
+          </div>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · OUTPUT -->
+  <section id="outputPanel" hidden>
+    <div class="out-head">
+      <div class="sec-title" style="margin:0"><span class="num">5</span><h2>Ficheiro unificado</h2></div>
+      <span class="out-meta" id="outMeta"></span>
+      <div class="out-actions">
+        <button class="btn" id="btnCopy">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar
+        </button>
+        <button class="btn primary" id="btnDl">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Descarregar items_unificado.lua
+        </button>
+      </div>
+    </div>
+    <div class="out-pre-wrap">
+      <div class="out-bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>items_unificado.lua</span></div>
+      <pre id="outPre"></pre>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Ferramenta local — os ficheiros são processados <b>no teu navegador</b>, nada é enviado para servidores.
+</footer>
+
+<div id="toasts"></div>
+
+<!-- ===================== EXEMPLOS (dados da knowledge base) ===================== -->
+<script type="text/plain" id="sample-a">
+return {
+['testburger'] = {
+label = 'Test Burger',
+weight = 220,
+degrade = 60,
+client = {
+image = 'burger_chicken.png',
+status = { hunger = 200000 },
+anim = 'eating',
+prop = 'burger',
+usetime = 2500,
+export = 'ox_inventory_examples.testburger'
+},
+server = {
+export = 'ox_inventory_examples.testburger',
+test = 'what an amazingly delicious burger, amirite?'
+},
+buttons = {
+{
+label = 'Lick it',
+action = function(slot)
+print('You licked the burger')
+end
+},
+{
+label = 'Squeeze it',
+action = function(slot)
+print('You squeezed the burger :(')
+end
+},
+{
+label = 'What do you call a vegan burger?',
+group = 'Hamburger Puns',
+action = function(slot)
+print('A misteak.')
+end
+},
+{
+label = 'What do frogs like to eat with their hamburgers?',
+group = 'Hamburger Puns',
+action = function(slot)
+print('French flies.')
+end
+},
+{
+label = 'Why were the burger and fries running?',
+group = 'Hamburger Puns',
+action = function(slot)
+print('A misteak. Because they are fast food.')
+end
+}
+},
+consume = 0.3
+},
+['bandage'] = {
+ 	label = 'Bandage',
+ 	weight = 115,
+ 	client = {
+ 		anim = { dict = 'missheistdockssetup1clipboard@idle_a', clip = 'idle_a', flag = 49 },
+ 		prop = { model = `prop_rolled_sock_02`, pos = vec3(-0.14, -0.14, -0.08), rot = vec3(-50.0, -50.0, 0.0) },
+ 		disable = { move = true, car = true, combat = true },
+ 		usetime = 2500,
+ 	}
+ },
+ ['black_money'] = {
+ 	label = 'Dirty Money',
+ },
+ ['burger'] = {
+ 	label = 'Burger',
+ 	weight = 220,
+ 	client = {
+ 		status = { hunger = 200000 },
+ 		anim = 'eating',
+ 		prop = 'burger',
+ 		usetime = 2500,
+ 		notification = 'You ate a delicious burger'
+ 	},
+ },
+ ['sprunk'] = {
+ 	label = 'Sprunk',
+ 	weight = 350,
+ 	client = {
+ 		status = { thirst = 200000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_ld_can_01`, pos = vec3(0.01, 0.01, 0.06), rot = vec3(5.0, 5.0, -180.5) },
+ 		usetime = 2500,
+ 		notification = 'You quenched your thirst with a sprunk'
+ 	}
+ },
+ ['parachute'] = {
+ 	label = 'Parachute',
+ 	weight = 8000,
+ 	stack = false,
+ 	client = {
+ 		anim = { dict = 'clothingshirt', clip = 'try_shirt_positive_d' },
+ 		usetime = 1500
+ 	}
+ },
+ ['garbage'] = {
+ 	label = 'Garbage',
+ },
+ ['paperbag'] = {
+ 	label = 'Paper Bag',
+ 	weight = 1,
+ 	stack = false,
+ 	close = false,
+ 	consume = 0
+ },
+ ['identification'] = {
+ 	label = 'Identification',
+ 	client = {
+ 		image = 'card_id.png'
+ 	}
+ },
+ ['panties'] = {
+ 	label = 'Knickers',
+ 	weight = 10,
+ 	consume = 0,
+ 	client = {
+ 		status = { thirst = -100000, stress = -25000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_cs_panties_02`, pos = vec3(0.03, 0.0, 0.02), rot = vec3(0.0, -13.5, -1.5) },
+ 		usetime = 2500,
+ 	}
+ },
+ ['lockpick'] = {
+ 	label = 'Lockpick',
+ 	weight = 160,
+ },
+ ['phone'] = {
+ 	label = 'Phone',
+ 	weight = 190,
+ 	stack = false,
+ 	consume = 0,
+ 	client = {
+ 		add = function(total)
+ 			if total > 0 then
+ 				pcall(function() return exports.npwd:setPhoneDisabled(false) end)
+ 			end
+ 		end,
+ 		remove = function(total)
+ 			if total < 1 then
+ 				pcall(function() return exports.npwd:setPhoneDisabled(true) end)
+ 			end
+ 		end
+ 	}
+ },
+ ['money'] = {
+ 	label = 'Money',
+ },
+ ['mustard'] = {
+ 	label = 'Mustard',
+ 	weight = 500,
+ 	client = {
+ 		status = { hunger = 25000, thirst = 25000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_food_mustard`, pos = vec3(0.01, 0.0, -0.07), rot = vec3(1.0, 1.0, -1.5) },
+ 		usetime = 2500,
+ 		notification = 'You.. drank mustard'
+ 	}
+ },
+ ['water'] = {
+ 	label = 'Water',
+ 	weight = 500,
+ 	client = {
+ 		status = { thirst = 200000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_ld_flow_bottle`, pos = vec3(0.03, 0.03, 0.02), rot = vec3(0.0, 0.0, -1.5) },
+ 		usetime = 2500,
+ 		cancel = true,
+ 		notification = 'You drank some refreshing water'
+ 	}
+ },
+ ['radio'] = {
+ 	label = 'Radio',
+ 	weight = 1000,
+ 	stack = false,
+ 	allowArmed = true
+ },
+ ['armour'] = {
+ 	label = 'Bulletproof Vest',
+ 	weight = 3000,
+ 	stack = false,
+ 	client = {
+ 		anim = { dict = 'clothingshirt', clip = 'try_shirt_positive_d' },
+ 		usetime = 3500
+ 	}
+ },
+ ['clothing'] = {
+ 	label = 'Clothing',
+ 	consume = 0,
+ },
+ ['mastercard'] = {
+ 	label = 'Fleeca Card',
+ 	stack = false,
+ 	weight = 10,
+ 	client = {
+ 		image = 'card_bank.png'
+ 	}
+ },
+ ['scrapmetal'] = {
+ 	label = 'Scrap Metal',
+ 	weight = 80,
+ },
+}
+</script>
+
+<script type="text/plain" id="sample-b">
+local items = {
+-- item-creator items (auto-generated, do not edit)
+['antilag'] = {
+label = 'Pops Bangs',
+weight = 1,
+stack = true,
+close = true,
+description = 'Make car POP',
+consume = 1,
+client = { export = 'zo_tuning.antilag' },
+},
+['heistpack_drone'] = {
+label = 'Heistpack Drone',
+weight = 1,
+stack = true,
+close = true,
+},
+['heavy_rope'] = {
+label = 'Heavy Rope',
+weight = 1,
+stack = true,
+close = true,
+},
+['weapon_stickybomb'] = {
+label = 'Sticky Bomb',
+weight = 1,
+stack = true,
+close = true,
+},
+['heistpack_drill'] = {
+label = 'Heist Drill',
+weight = 1,
+stack = true,
+close = true,
+},
+['gasmask'] = {
+label = 'gasmask',
+weight = 100,
+stack = true,
+close = true,
+},
+['kq_acetone'] = {
+label = 'Acetone',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_ammonia'] = {
+label = 'kq_ammonia',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_ethanol'] = {
+label = 'kq_ethanol',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_lithium'] = {
+label = 'kq_lithium',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_meth_pills'] = {
+label = 'kq_meth_pills',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_meth_lab_kit'] = {
+label = 'kq_meth_lab_kit',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_meth_low'] = {
+label = 'kq_meth_low',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_meth_mid'] = {
+label = 'kq_meth_mid',
+weight = 1,
+stack = true,
+close = true,
+},
+['kq_meth_high'] = {
+label = 'kq_meth_high',
+weight = 1,
+stack = true,
+close = true,
+},
+['weapon_hackingdevice'] = {
+label = 'Hacking Device',
+weight = 1,
+stack = true,
+close = true,
+},
+['nos_bottle'] = {
+label = 'nos_bottle',
+weight = 100,
+stack = false,
+close = true,
+consume = 1,
+},
+-- item-creator end
+['testburger'] = {
+label = 'Test Burger',
+weight = 220,
+degrade = 60,
+client = {
+image = 'burger_chicken.png',
+status = { hunger = 200000 },
+anim = 'eating',
+prop = 'burger',
+usetime = 2500,
+export = 'ox_inventory_examples.testburger'
+},
+server = {
+export = 'ox_inventory_examples.testburger',
+test = 'what an amazingly delicious burger, amirite?'
+},
+buttons = {
+{
+label = 'Lick it',
+action = function(slot)
+print('You licked the burger')
+end
+},
+{
+label = 'Squeeze it',
+action = function(slot)
+print('You squeezed the burger :(')
+end
+},
+{
+label = 'What do you call a vegan burger?',
+group = 'Hamburger Puns',
+action = function(slot)
+print('A misteak.')
+end
+},
+{
+label = 'What do frogs like to eat with their hamburgers?',
+group = 'Hamburger Puns',
+action = function(slot)
+print('French flies.')
+end
+},
+{
+label = 'Why were the burger and fries running?',
+group = 'Hamburger Puns',
+action = function(slot)
+print('A misteak. Because they are fast food.')
+end
+}
+},
+consume = 0.3
+},
+['bandage'] = {
+ 	label = 'Bandage',
+ 	weight = 115,
+ 	client = {
+ 		anim = { dict = 'missheistdockssetup1clipboard@idle_a', clip = 'idle_a', flag = 49 },
+ 		prop = { model = `prop_rolled_sock_02`, pos = vec3(-0.14, -0.14, -0.08), rot = vec3(-50.0, -50.0, 0.0) },
+ 		disable = { move = true, car = true, combat = true },
+ 		usetime = 2500,
+ 	}
+ },
+ ['black_money'] = {
+ 	label = 'Dirty Money',
+ },
+ ['burger'] = {
+ 	label = 'Burger',
+ 	weight = 220,
+ 	client = {
+ 		status = { hunger = 200000 },
+ 		anim = 'eating',
+ 		prop = 'burger',
+ 		usetime = 2500,
+ 		notification = 'You ate a delicious burger'
+ 	},
+ },
+ ['sprunk'] = {
+ 	label = 'Sprunk',
+ 	weight = 350,
+ 	client = {
+ 		status = { thirst = 200000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_ld_can_01`, pos = vec3(0.01, 0.01, 0.06), rot = vec3(5.0, 5.0, -180.5) },
+ 		usetime = 2500,
+ 		notification = 'You quenched your thirst with a sprunk'
+ 	}
+ },
+ ['parachute'] = {
+ 	label = 'Parachute',
+ 	weight = 8000,
+ 	stack = false,
+ 	client = {
+ 		anim = { dict = 'clothingshirt', clip = 'try_shirt_positive_d' },
+ 		usetime = 1500
+ 	}
+ },
+ ['garbage'] = {
+ 	label = 'Garbage',
+ },
+ ['paperbag'] = {
+ 	label = 'Paper Bag',
+ 	weight = 1,
+ 	stack = false,
+ 	close = false,
+ 	consume = 0
+ },
+ ['identification'] = {
+ 	label = 'Identification',
+ 	client = {
+ 		image = 'card_id.png'
+ 	}
+ },
+ ['panties'] = {
+ 	label = 'Knickers',
+ 	weight = 10,
+ 	consume = 0,
+ 	client = {
+ 		status = { thirst = -100000, stress = -25000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_cs_panties_02`, pos = vec3(0.03, 0.0, 0.02), rot = vec3(0.0, -13.5, -1.5) },
+ 		usetime = 2500,
+ 	}
+ },
+ ['lockpick'] = {
+ 	label = 'Lockpick',
+ 	weight = 160,
+ },
+ ['phone'] = {
+ 	label = 'Phone',
+ 	weight = 190,
+ 	stack = false,
+ 	consume = 0,
+ 	client = {
+ 		add = function(total)
+ 			if total > 0 then
+ 				pcall(function() return exports.npwd:setPhoneDisabled(false) end)
+ 			end
+ 		end,
+ 		remove = function(total)
+ 			if total < 1 then
+ 				pcall(function() return exports.npwd:setPhoneDisabled(true) end)
+ 			end
+ 		end
+ 	}
+ },
+ ['money'] = {
+ 	label = 'Money',
+ },
+ ['mustard'] = {
+ 	label = 'Mustard',
+ 	weight = 500,
+ 	client = {
+ 		status = { hunger = 25000, thirst = 25000 },
+ 		anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+ 		prop = { model = `prop_food_mustard`, coords = vec3(0.01, 0.0, -0.07), rotation = vec3(1.0, 1.0, -1.5) },
+ 		usetime = 2500,
+ 		notification = 'You.. drank mustard'
+ 	}
+ },
+ ['water'] = {
+ 	label = 'water',
+ 	weight = 500,
+ 	client = {
+ 		status = { thirst = 200000 },
+ 		anim = 'drink',
+ 		prop = 'water',
+ 		usetime = 2500,
+ 		cancel = true,
+ 		notification = 'You drank some refreshing water'
+ 	},
+ },
+ ['radio'] = {
+ 	label = 'Radio',
+ 	weight = 1000,
+ 	stack = false,
+ 	allowArmed = true
+ },
+ ['armour'] = {
+ 	label = 'Bulletproof Vest',
+ 	weight = 3000,
+ 	stack = false,
+ 	client = {
+ 		anim = { dict = 'clothingshirt', clip = 'try_shirt_positive_d' },
+ 		usetime = 3500
+ 	}
+ },
+ ['clothing'] = {
+ 	label = 'Clothing',
+ 	consume = 0,
+ },
+ ['mastercard'] = {
+ 	label = 'Fleeca Card',
+ 	stack = false,
+ 	weight = 10,
+ 	client = {
+ 		image = 'card_bank.png'
+ 	}
+ },
+ ['scrapmetal'] = {
+ 	label = 'Scrap Metal',
+ 	weight = 80,
+ },
+ ["alive_chicken"] = {
+ 	label = "Living chicken",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["blowpipe"] = {
+ 	label = "Blowtorch",
+ 	weight = 2,
+ 	stack = true,
+ 	close = true,
+ },
+ ["bread"] = {
+ 	label = "Bread",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["cannabis"] = {
+ 	label = "Cannabis",
+ 	weight = 3,
+ 	stack = true,
+ 	close = true,
+ },
+ ["carokit"] = {
+ 	label = "Body Kit",
+ 	weight = 3,
+ 	stack = true,
+ 	close = true,
+ },
+ ["carotool"] = {
+ 	label = "Tools",
+ 	weight = 2,
+ 	stack = true,
+ 	close = true,
+ },
+ ["clothe"] = {
+ 	label = "Cloth",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["copper"] = {
+ 	label = "Copper",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["cutted_wood"] = {
+ 	label = "Cut wood",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["diamond"] = {
+ 	label = "Diamond",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["essence"] = {
+ 	label = "Gas",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["fabric"] = {
+ 	label = "Fabric",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["fish"] = {
+ 	label = "Fish",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["fixkit"] = {
+ 	label = "Repair Kit",
+ 	weight = 3,
+ 	stack = true,
+ 	close = true,
+ },
+ ["fixtool"] = {
+ 	label = "Repair Tools",
+ 	weight = 2,
+ 	stack = true,
+ 	close = true,
+ },
+ ["gazbottle"] = {
+ 	label = "Gas Bottle",
+ 	weight = 2,
+ 	stack = true,
+ 	close = true,
+ },
+ ["gold"] = {
+ 	label = "Gold",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["iron"] = {
+ 	label = "Iron",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["marijuana"] = {
+ 	label = "Marijuana",
+ 	weight = 2,
+ 	stack = true,
+ 	close = true,
+ },
+ ["medikit"] = {
+ 	label = "Medikit",
+ 	weight = 2,
+ 	stack = true,
+ 	close = true,
+ },
+ ["packaged_chicken"] = {
+ 	label = "Chicken fillet",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["packaged_plank"] = {
+ 	label = "Packaged wood",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["petrol"] = {
+ 	label = "Oil",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["petrol_raffin"] = {
+ 	label = "Processed oil",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["slaughtered_chicken"] = {
+ 	label = "Slaughtered chicken",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["stone"] = {
+ 	label = "Stone",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["washed_stone"] = {
+ 	label = "Washed stone",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["wood"] = {
+ 	label = "Wood",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["wool"] = {
+ 	label = "Wool",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["ls_jackstand"] = {
+ 	label = "ls_jackstand",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ["ls_jackstand_alt"] = {
+ 	label = "ls_jackstand_alt",
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ['skateboard'] = {
+ 	label = 'Skateboard',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	consume = 0,
+ 	description = 'A well-worn skateboard. WASD to move, Space to jump.',
+ },
+ ['orcamento'] = {
+     label = 'Mechanical Budget',
+     weight = 10,
+     stack = false,
+     close = true,
+     description = 'Official automotive service document.',
+ },
+ ['contract'] = {
+ 	label = 'Contract',
+ 	weight = 100,
+ 	stack = true
+ },
+ ['controleremoto'] = {
+ 	label = 'Remote Control',
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ 	description = 'Controller zo_tuning',
+ },
+ ['mist'] = {
+ 	label = 'mist',
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+     buttons = {{ label = 'Place', action = function(slot) exports['kq_placeable_items']:placeItem(slot) end }},
+ },
+ ['suspension_kit'] = {
+ 	label = 'Kit Suspension',
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ['neon_kit'] = {
+ 	label = 'Neon Kit',
+ 	weight = 1,
+ 	stack = true,
+ 	close = true,
+ },
+ ------------------------- WP-PLACEABLES --------------------------------
+ ['roadworkbarrier'] = { 
+ 	label = 'Road Work Ahead Barrier',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A construction "Road Work Ahead" barrier', 
+ },
+ ['roadclosedbarrier'] = { 
+ 	label = 'Road Closed Barrier',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A construction "Road Closed" barrier', 
+ },
+ ['constructionbarrier'] = { 
+ 	label = 'Fold-out Barrier',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A small construction barrier', 
+ },
+ ['roadconebig'] = { 
+ 	label = 'Road Cone Big',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A big road cone', 
+ },
+ ['roadcone'] = { 
+ 	label = 'Road Cone',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A road cone', 
+ },
+ ['worklight'] = { 
+ 	label = 'Work light stand',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A tall worklight', 
+ },
+ ['constructiongenerator'] = { 
+ 	label = 'Construction Generator',
+ 	weight = 1, 
+ 	stack = false,
+ 	close = true,
+ 	description = 'A generator with lights', 
+ },
+ ['meshfence1'] = { 
+ 	label = 'Mesh Fence Small',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A small mesh construction fence', 
+ },
+ ['waterbarrel'] = { 
+ 	label = 'Water Barrel',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A construction barrel full of water', 
+ },
+ ['tent'] = { 
+ 	label = 'Old Tent',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'An old tent with several patches on it',
+ },
+ ['tent2'] = { 
+ 	label = 'Tent',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A camping tent',
+ },
+ ['sleepingbag'] = { 
+ 	label = 'Sleeping Bag',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A sleeping bag rated for 20F',
+ },
+ ['campfire'] = { 
+ 	label = 'Camp Fire',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'Bundle of logs and kindling to make a camp fire',
+ },
+ ['canopy1'] = { 
+ 	label = 'Canopy (Green)',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A green popup canopy',
+ },
+ ['cot'] = { 
+ 	label = 'Cot',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A camping cot',
+ },
+ ['beachtowel'] = { 
+ 	label = 'Beach towel', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A towel for the beach', 
+ },
+ ['beachumbrella'] = { 
+ 	label = 'Beach umbrella', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A beach umbrella (white and blue)', 
+ },
+ ['beachball'] = { 
+ 	label = 'Beach ball', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A beach ball', 
+ },
+ ['camp_chair_green'] = { 
+ 	label = 'Camp chair (green)', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A lightweight, collapsible chair', 
+ },
+ ['plastic_chair'] = { 
+ 	label = 'Plastic chair', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A lightweight, plastic chair', 
+ },
+ ['folding_chair'] = { 
+ 	label = 'Folding chair', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A lightweight, folding chair', 
+ },
+ ['greenscreen'] = { 
+ 	label = 'Green Screen Set', 
+ 	weight = 1, 
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A green screen production set', 
+ },
+ ['soccerball'] = { 
+ 	label = 'Soccer ball', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A soccer ball', 
+ },
+ ['ramp1'] = { 
+ 	label = 'Wood Ramp (Gradual)', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A ramp with a slight incline', 
+ },
+ ['skateramp'] = { 
+ 	label = 'Skate ramp', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A skate ramp', 
+ },
+ ['stuntramp3'] = { 
+ 	label = 'Stunt ramp L', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A large stunt ramp', 
+ },
+ ['stuntloop2'] = { 
+ 	label = 'Stunt loop', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A stunt full loop', 
+ },
+ ['stepladder'] = { 
+ 	label = 'Step ladder', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'Used to reach higher places', 
+ },
+ ['trafficlight'] = { 
+ 	label = 'Traffic Light', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A deployable traffic control device', 
+ },
+ ['medbag'] = { 
+ 	label = 'Medical Bag', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A medical bag', 
+ },
+ ['microscope'] = { 
+ 	label = 'Microscope', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'Make small things big', 
+ },
+ ['hospitalbedtable'] = { 
+ 	label = 'Bedside Table', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A hospital bedside table', 
+ },
+ ['bodybag'] = { 
+ 	label = 'Body Bag', 
+ 	weight = 1,
+ 	stack = false, 
+ 	close = true, 
+ 	description = 'A body bag for putting deceased humans in', 
+ },
+ ['cargobox1'] = { 
+ 	label = 'Large cardboardbox pallet',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A large cardboardbox pallet', 
+ },
+ ['pallet1'] = { 
+ 	label = 'Empty pallet',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'An empty wooden pallet', 
+ },
+ ['crate2'] = { 
+ 	label = 'Wood crate',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A wooden crate', 
+ },
+ ['snowman4'] = { 
+ 	label = 'Snowman',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A classic snowman decoration', 
+ },
+ ['xmastree2'] = { 
+ 	label = 'Xmas Tree',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A standard Christmas tree', 
+ },
+ ['candycane'] = { 
+ 	label = 'Candy Cane',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A festive candy cane', 
+ },
+ ['xmaspresent'] = { 
+ 	label = 'Xmas Present',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A wrapped Christmas present', 
+ },
+ ['shoppingcart1'] = { 
+ 	label = 'Shopping Cart (Empty)',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'An empty, plastic shopping cart', 
+ },
+ ['wheelbarrow'] = { 
+ 	label = 'Wheelbarrow',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'Useful for moving materials', 
+ },
+ ['mopbucket'] = { 
+ 	label = 'Mop Bucket',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A mop bucket with cleaning solution', 
+ },
+ ['handtruck1'] = { 
+ 	label = 'Hand Truck',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'An empty hand truck', 
+ },
+ ['trashbin'] = { 
+ 	label = 'Trash Bin',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'Trash bin', 
+ },
+ ['toolchest'] = { 
+ 	label = 'Tool Chest',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A sturdy toolchest', 
+ },
+ ['carjack'] = { 
+ 	label = 'Car jack',
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	description = 'A car jack', 
+ },
+ ["nos"] = {
+ 	label = "NOS Bottle",
+ 	weight = 1,
+ 	stack = false,
+ 	close = true,
+ 	client = {
+ 		disable = { move = true, car = true, combat = true },
+ 		usetime = 3500,
+ 		cancel = true,
+ 		export = "mist_nitro.nos"
+ 	}
+ },
+ ['ck_chat_avatar_frame'] = {
+ 	label = 'Chat Avatar Frame',
+ 	weight = 0,
+ 	stack = false,
+ 	close = true,
+ 	consume = 0,
+ 	description = 'Switch chat avatar frame after use. metadata.frameId corresponds to ck_chat/html/txk filename',
+ 	client = {
+ 		export = 'ck_chat.useAvatarFrameItem',
+ 	},
+ },
+ ['ck_chat_box_frame'] = {
+ 	label = 'Chat Box',
+ 	weight = 0,
+ 	stack = false,
+ 	close = true,
+ 	consume = 0,
+ 	description = 'Switch chat box after use. metadata.frameId corresponds to ck_chat/html/ltk filename',
+ 	client = {
+ 		export = 'ck_chat.useChatBoxFrameItem',
+ 	},
+ },
+}
+return items
+</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const state = {
+  a:null, b:null, cmp:null, output:'',
+  opts:{ priority:'a', order:'original', format:'return' },
+  tab:'all', query:'', expanded:new Set()
+};
+
+/* ================= parser Lua ================= */
+function trySkipLong(src,i){
+  let j=i+1, eq=0;
+  while(src[j]==='='){eq++;j++;}
+  if(src[j]!=='[') return -1;
+  const closer = ']'+ '='.repeat(eq) + ']';
+  const idx = src.indexOf(closer, j+1);
+  return idx===-1 ? src.length : idx+closer.length;
+}
+function skipString(src,i){
+  const q=src[i], len=src.length; i++;
+  while(i<len){
+    const c=src[i];
+    if(c==='\\'){ i+=2; continue; }
+    if(c===q) return i+1;
+    if(c==='\n') return i;
+    i++;
+  }
+  return i;
+}
+function skipComment(src,i){
+  i+=2;
+  if(src[i]==='[' && (src[i+1]==='[' || src[i+1]==='=')){
+    const e=trySkipLong(src,i);
+    if(e!==-1) return e;
+  }
+  while(i<src.length && src[i]!=='\n') i++;
+  return i;
+}
+function matchBrace(src,openIdx){
+  const len=src.length; let i=openIdx+1, d=1;
+  while(i<len && d>0){
+    const c=src[i];
+    if(c==='-' && src[i+1]==='-'){ i=skipComment(src,i); continue; }
+    if(c==="'" || c==='"' || c==='`'){ i=skipString(src,i); continue; }
+    if(c==='['){ const e=trySkipLong(src,i); if(e!==-1){ i=e; continue; } }
+    if(c==='{') d++;
+    else if(c==='}'){ d--; if(d===0) return i; }
+    i++;
+  }
+  return -1;
+}
+function parseLuaItems(src,itemDepth){
+  const items=new Map(), order=[], dupes=[];
+  const len=src.length; let i=0, depth=0;
+  const keyRe=/^\[\s*(['"])([^'"[\]]+)\1\s*\]\s*=\s*\{/;
+  while(i<len){
+    const c=src[i];
+    if(c==='-' && src[i+1]==='-'){ i=skipComment(src,i); continue; }
+    if(c==="'" || c==='"' || c==='`'){ i=skipString(src,i); continue; }
+    if(c==='['){
+      if(depth===itemDepth){
+        const m=keyRe.exec(src.slice(i,i+300));
+        if(m){
+          const braceIdx=i+m[0].length-1;
+          const end=matchBrace(src,braceIdx);
+          if(end!==-1){
+            const name=m[2];
+            if(items.has(name)) dupes.push(name);
+            else{ items.set(name, src.slice(i,end+1)); order.push(name); }
+            i=end+1; continue;
+          }
+        }
+      }
+      const e=trySkipLong(src,i);
+      if(e!==-1){ i=e; continue; }
+    }
+    if(c==='{') depth++;
+    else if(c==='}') depth=Math.max(0,depth-1);
+    i++;
+  }
+  return {items,order,dupes};
+}
+function parseFile(src){
+  let r=parseLuaItems(src,1);
+  if(r.items.size===0) r=parseLuaItems(src,0);
+  return r;
+}
+function stripComments(src){
+  let out='', i=0; const len=src.length;
+  while(i<len){
+    const c=src[i];
+    if(c==='-' && src[i+1]==='-'){ i=skipComment(src,i); continue; }
+    if(c==="'" || c==='"' || c==='`'){ const e=skipString(src,i); out+=src.slice(i,e); i=e; continue; }
+    out+=c; i++;
+  }
+  return out;
+}
+const normCompare = raw => stripComments(raw).replace(/\s+/g,' ').trim();
+
+/* ================= normalização / merge ================= */
+function normalizeBlock(raw,base){
+  const lines=raw.split('\n');
+  const first=lines[0].trim();
+  if(lines.length===1) return base+first;
+  let min=Infinity;
+  for(let k=1;k<lines.length;k++){
+    const t=lines[k]; if(!t.trim()) continue;
+    let w=0;
+    for(const ch of t){ if(ch===' ') w++; else if(ch==='\t') w+=4; else break; }
+    if(w<min) min=w;
+  }
+  if(!isFinite(min)) min=0;
+  const out=[base+first];
+  for(let k=1;k<lines.length;k++){
+    const t=lines[k]; if(!t.trim()) continue;
+    const expanded=t.replace(/^[\t ]+/, m=>m.replace(/\t/g,'    '));
+    out.push(base+'    '+expanded.slice(min));
+  }
+  return out.join('\n');
+}
+function getStats(){
+  const c=state.cmp;
+  const onlyA=c.filter(e=>e.status==='only-a').length;
+  const onlyB=c.filter(e=>e.status==='only-b').length;
+  const both=c.filter(e=>e.status==='both');
+  const identical=both.filter(e=>e.identical).length;
+  return {total:c.length, onlyA, onlyB, both:both.length, identical, diff:both.length-identical};
+}
+function compare(aData,bData){
+  const res=[];
+  const names=[...aData.order];
+  for(const n of bData.order) if(!aData.items.has(n)) names.push(n);
+  for(const n of names){
+    const inA=aData.items.has(n), inB=bData.items.has(n);
+    const e={name:n,inA,inB};
+    if(inA && inB){
+      e.status='both';
+      e.identical = normCompare(aData.items.get(n))===normCompare(bData.items.get(n));
+    } else e.status = inA?'only-a':'only-b';
+    const raw = inA ? aData.items.get(n) : bData.items.get(n);
+    const lm=/label\s*=\s*(['"])([\s\S]*?)\1/.exec(raw);
+    e.label = lm?lm[2]:'';
+    const wm=/weight\s*=\s*([\d.]+)/.exec(raw);
+    e.weight = wm?wm[1]:'—';
+    res.push(e);
+  }
+  return res;
+}
+function buildMerged(){
+  const o=state.opts;
+  const entries=[...state.cmp];
+  if(o.order==='alpha') entries.sort((x,y)=>x.name.localeCompare(y.name));
+  const blocks=entries.map(e=>{
+    const srcData=(e.inA && e.inB) ? (o.priority==='a'?state.a:state.b) : (e.inA?state.a:state.b);
+    return normalizeBlock(srcData.items.get(e.name),'    ');
+  });
+  const s=getStats();
+  const date=new Date().toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const header=[
+    '--[[',
+    '    items.lua — versão unificada (sem repetições)',
+    '    Gerado automaticamente em: '+date,
+    '    Ficheiro A: '+state.a.name+' — '+state.a.items.size+' itens',
+    '    Ficheiro B: '+state.b.name+' — '+state.b.items.size+' itens',
+    '    Total final: '+entries.length+' itens únicos ('+s.both+' repetidos resolvidos pelo Ficheiro '+o.priority.toUpperCase()+')',
+    ']]','',''
+  ].join('\n');
+  const body=blocks.join(',\n');
+  if(o.format==='local') return header+'local items = {\n'+body+'\n}\n\nreturn items\n';
+  return header+'return {\n'+body+'\n}\n';
+}
+
+/* ================= diff ================= */
+function diffLines(aL,bL){
+  const m=aL.length,n=bL.length;
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)
+    for(let j=n-1;j>=0;j--)
+      dp[i][j]=aL[i]===bL[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[]; let i=0,j=0;
+  while(i<m && j<n){
+    if(aL[i]===bL[j]){ out.push({t:'same',a:aL[i]}); i++; j++; }
+    else if(dp[i+1][j]>=dp[i][j+1]){ out.push({t:'del',a:aL[i]}); i++; }
+    else { out.push({t:'add',b:bL[j]}); j++; }
+  }
+  while(i<m) out.push({t:'del',a:aL[i++]});
+  while(j<n) out.push({t:'add',b:bL[j++]});
+  return out;
+}
+
+/* ================= UI ================= */
+const icoUpload='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+const icoFile='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+const icoX='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const icoChev='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+
+function toast(msg,err){
+  const el=document.createElement('div');
+  el.className='toast'+(err?' err':'');
+  el.textContent=msg;
+  $('toasts').appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{ el.classList.remove('show'); setTimeout(()=>el.remove(),350); },3400);
+}
+function show(id){ const el=$(id); el.hidden=false; el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); }
+function hide(id){ $(id).hidden=true; }
+
+function setSide(side,data){
+  state[side]=data;
+  state.cmp=null; state.output='';
+  hide('results'); hide('workspace'); hide('outputPanel');
+  renderCards();
+  if(state.a && state.b){
+    state.cmp=compare(state.a,state.b);
+    state.expanded=new Set();
+    renderAll();
+    setTimeout(()=>$('results').scrollIntoView({behavior:'smooth',block:'start'}),120);
+  }
+}
+function loadText(side,name,text){
+  const p=parseFile(text);
+  if(p.items.size===0){ toast('Não foram encontrados itens em "'+name+'".',true); return; }
+  setSide(side,{name,size:new TextEncoder().encode(text).length,items:p.items,order:p.order,dupes:p.dupes});
+  toast('Ficheiro '+side.toUpperCase()+' carregado: '+p.items.size+' itens');
+}
+function loadFileObj(side,file){
+  const rd=new FileReader();
+  rd.onload=()=>loadText(side,file.name,String(rd.result));
+  rd.readAsText(file);
+}
+
+function renderCards(){
+  ['a','b'].forEach(side=>{
+    const d=state[side], zone=$('zone-'+side), dz=$('dz-'+side), chip=$('chip-'+side);
+    zone.classList.toggle('loaded',!!d);
+    if(!d){
+      chip.textContent='vazio'; chip.classList.remove('on');
+      dz.innerHTML='<div><div class="dz-icon">'+icoUpload+'</div>'
+        +'<div class="dz-title">Ficheiro '+side.toUpperCase()+'</div>'
+        +'<div class="dz-sub">Arrasta e larga o <b>items.lua</b> aqui</div>'
+        +'<div class="dz-or">ou clica para procurar</div></div>';
+      return;
+    }
+    chip.textContent='✓ '+d.items.size+' itens'; chip.classList.add('on');
+    const kb=(d.size/1024).toFixed(1);
+    dz.innerHTML='<div class="dz-file"><div class="dz-ficon">'+icoFile+'</div>'
+      +'<div class="dz-meta"><div class="dz-name">'+esc(d.name)+'</div>'
+      +'<div class="dz-info">'+kb+' KB · <b>'+d.items.size+'</b> itens detetados</div>'
+      +(d.dupes.length?'<div class="dz-warn">⚠ '+d.dupes.length+' definição(ões) duplicada(s) no ficheiro — mantida a primeira</div>':'')
+      +'</div><button class="dz-clear" title="Remover ficheiro">'+icoX+'</button></div>'
+      +'<div class="dz-hint">Clica para substituir o ficheiro</div>';
+  });
+}
+
+function renderStats(){
+  const s=getStats();
+  const cell=(v,l,c,sub)=>'<div class="stat"><div class="stat-v" style="color:'+c+'">'+v+'</div><div class="stat-l">'+l+'</div>'+(sub?'<div class="stat-s">'+sub+'</div>':'')+'</div>';
+  $('stats').innerHTML =
+    cell(state.a.items.size,'Itens · Ficheiro A','var(--ca)')
+   +cell(state.b.items.size,'Itens · Ficheiro B','var(--cb)')
+   +cell(s.onlyA,'Só no Ficheiro A','var(--ca)','em falta no B')
+   +cell(s.onlyB,'Só no Ficheiro B','var(--cb)','em falta no A')
+   +cell(s.both,'Repetidos','#f9a8d4',s.identical+' idênticos · '+s.diff+' diferentes')
+   +cell(s.total,'Total unificado','var(--cyan)','sem repetições');
+  $('mergeInfo').innerHTML='A união dos dois ficheiros irá produzir <b>'+s.total+'</b> itens únicos. '
+    +(s.both?'Os <b>'+s.both+'</b> itens repetidos serão resolvidos segundo a prioridade escolhida.':'Os ficheiros não têm itens em comum.');
+}
+
+function renderTabs(){
+  const s=getStats();
+  const defs=[['all','Todos',s.total],['a','Só no A',s.onlyA],['b','Só no B',s.onlyB],['both','Repetidos',s.both]];
+  $('tabs').innerHTML=defs.map(([k,l,n])=>'<button class="tab'+(state.tab===k?' on':'')+'" data-tab="'+k+'">'+l+'<span class="cnt">'+n+'</span></button>').join('');
+}
+
+function visibleEntries(){
+  const t=state.tab, q=state.query.toLowerCase();
+  return state.cmp.filter(e=>{
+    if(t==='a' && e.status!=='only-a') return false;
+    if(t==='b' && e.status!=='only-b') return false;
+    if(t==='both' && e.status!=='both') return false;
+    if(q && !(e.name.toLowerCase().includes(q)||(e.label||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function entryBody(e){
+  if(e.status==='both' && !e.identical){
+    const la=normalizeBlock(state.a.items.get(e.name),'').split('\n');
+    const lb=normalizeBlock(state.b.items.get(e.name),'').split('\n');
+    const lines=diffLines(la,lb).map(p=>{
+      if(p.t==='same') return '<div class="dl ds"><span class="mk"> </span>'+esc(p.a)+'</div>';
+      if(p.t==='del')  return '<div class="dl dd"><span class="mk">−</span>'+esc(p.a)+'</div>';
+      return '<div class="dl da"><span class="mk">+</span>'+esc(p.b)+'</div>';
+    }).join('');
+    return '<div class="diffnote"><span class="nda">− linhas do Ficheiro A</span><span class="ndb">+ linhas do Ficheiro B</span></div><div class="diff">'+lines+'</div>';
+  }
+  const raw = e.status==='only-b' ? state.b.items.get(e.name) : state.a.items.get(e.name);
+  const note = e.status==='both' ? '<div class="diffnote"><span style="color:var(--ok)">Conteúdo idêntico nos dois ficheiros (ignorando espaços/comentários)</span></div>' : '';
+  return note+'<div class="codebox"><pre>'+esc(normalizeBlock(raw,''))+'</pre></div>';
+}
+
+function renderList(){
+  const entries=visibleEntries();
+  $('listCount').textContent=entries.length+' de '+state.cmp.length+' itens';
+  if(!entries.length){
+    $('list').innerHTML='<div class="empty-msg">Nenhum item corresponde a este filtro.</div>';
+    return;
+  }
+  $('list').innerHTML=entries.map(e=>{
+    const open=state.expanded.has(e.name);
+    const badges=(e.inA?'<span class="ob o-a">A</span>':'')+(e.inB?'<span class="ob o-b">B</span>':'');
+    let pill;
+    if(e.status==='only-a') pill='<span class="pill p-a">Só no A</span>';
+    else if(e.status==='only-b') pill='<span class="pill p-b">Só no B</span>';
+    else pill=e.identical?'<span class="pill p-same">Idêntico</span>':'<span class="pill p-diff">Diferente</span>';
+    return '<div class="row'+(open?' open':'')+'" data-name="'+esc(e.name)+'">'
+      +'<div class="row-head">'
+      +'<div>'+badges+'</div>'
+      +'<div class="row-name">'+esc(e.name)+'</div>'
+      +'<div class="row-label">'+esc(e.label||'—')+'</div>'
+      +'<div class="row-weight">'+(e.weight==='—'?'—':e.weight+' g')+'</div>'
+      +'<div>'+pill+'</div>'
+      +'<div class="row-chev">'+icoChev+'</div>'
+      +'</div>'
+      +(open?'<div class="row-body">'+entryBody(e)+'</div>':'')
+      +'</div>';
+  }).join('');
+}
+
+function renderAll(){
+  renderCards();
+  show('results'); renderStats();
+  show('workspace'); renderTabs(); renderList();
+}
+
+/* ================= eventos ================= */
+['a','b'].forEach(side=>{
+  const zone=$('zone-'+side), input=$('file-'+side);
+  zone.addEventListener('click',ev=>{
+    if(ev.target.closest('.dz-clear')){ ev.stopPropagation(); setSide(side,null); return; }
+    input.click();
+  });
+  input.addEventListener('change',ev=>{
+    const f=ev.target.files[0];
+    if(f) loadFileObj(side,f);
+    ev.target.value='';
+  });
+  zone.addEventListener('dragover',ev=>{ ev.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+  zone.addEventListener('drop',ev=>{
+    ev.preventDefault(); zone.classList.remove('drag');
+    const f=ev.dataTransfer.files[0];
+    if(f) loadFileObj(side,f);
+  });
+});
+['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault()));
+
+$('tabs').addEventListener('click',ev=>{
+  const b=ev.target.closest('.tab');
+  if(!b) return;
+  state.tab=b.dataset.tab;
+  renderTabs(); renderList();
+});
+$('search').addEventListener('input',ev=>{ state.query=ev.target.value; renderList(); });
+$('list').addEventListener('click',ev=>{
+  const row=ev.target.closest('.row');
+  if(!row) return;
+  const n=row.dataset.name;
+  if(state.expanded.has(n)) state.expanded.delete(n); else state.expanded.add(n);
+  renderList();
+});
+
+document.querySelectorAll('input[name=priority]').forEach(r=>r.addEventListener('change',e=>state.opts.priority=e.target.value));
+document.querySelectorAll('input[name=order]').forEach(r=>r.addEventListener('change',e=>state.opts.order=e.target.value));
+document.querySelectorAll('input[name=format]').forEach(r=>r.addEventListener('change',e=>state.opts.format=e.target.value));
+
+$('btnGen').addEventListener('click',()=>{
+  if(!state.cmp) return;
+  state.output=buildMerged();
+  $('outPre').textContent=state.output;
+  const bytes=new TextEncoder().encode(state.output).length;
+  $('outMeta').textContent=state.cmp.length+' itens · '+state.output.split('\n').length+' linhas · '+(bytes/1024).toFixed(1)+' KB';
+  show('outputPanel');
+  setTimeout(()=>$('outputPanel').scrollIntoView({behavior:'smooth',block:'start'}),100);
+  toast('Ficheiro unificado gerado com sucesso ✓');
+});
+
+$('btnCopy').addEventListener('click',async()=>{
+  if(!state.output) return;
+  const btn=$('btnCopy'), orig=btn.innerHTML;
+  try{ await navigator.clipboard.writeText(state.output); }
+  catch(e){
+    const ta=document.createElement('textarea');
+    ta.value=state.output; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  btn.innerHTML='✓ Copiado';
+  setTimeout(()=>btn.innerHTML=orig,1600);
+  toast('Conteúdo copiado para a área de transferência');
+});
+
+$('btnDl').addEventListener('click',()=>{
+  if(!state.output) return;
+  const blob=new Blob([state.output],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='items_unificado.lua';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1200);
+  toast('Download iniciado: items_unificado.lua');
+});
+
+$('btnSamples').addEventListener('click',()=>{
+  loadText('a','exemplo_A_items.lua',$('sample-a').textContent.trim());
+  loadText('b','exemplo_B_items.lua',$('sample-b').textContent.trim());
+});
+
+$('btnReset').addEventListener('click',()=>{
+  state.a=state.b=state.cmp=null; state.output='';
+  state.tab='all'; state.query=''; state.expanded=new Set();
+  $('search').value='';
+  hide('results'); hide('workspace'); hide('outputPanel');
+  renderCards();
+  window.scrollTo({top:0,behavior:'smooth'});
+  toast('Tudo limpo — recomeça quando quiseres');
+});
+
+renderCards();
+</script>
+</body>
+</html>

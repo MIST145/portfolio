@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador & Editor HTML Multi-Ficheiro</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#0B1622',
+                            card: '#16222F',
+                            panel: '#2A2F3C',
+                            accent: '#007bff',
+                            hover: '#4299e1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome para ícones simples -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilos personalizados para o efeito glassmorphism e scrollbars */
+        .cyber-glass {
+            background: rgba(22, 34, 47, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(11, 22, 34, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 123, 255, 0.5);
+        }
+
+        /* Transições de viewport no iframe */
+        .preview-container {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-[#0B1622] via-[#121c29] to-[#1a2435] text-white min-h-screen flex flex-col font-sans overflow-x-hidden">
+
+    <!-- Cabeçalho Principal -->
+    <header class="border-b border-white/10 cyber-glass sticky top-0 z-30 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-blue-600/20 rounded-lg border border-blue-500/30 text-blue-400">
+                    <i class="fa-solid fa-code text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white text-glow tracking-wide">Editor & Preview HTML</h1>
+                    <p class="text-xs text-gray-400">Gestão e pré-visualização de múltiplos ficheiros HTML</p>
+                </div>
+            </div>
+
+            <!-- Ações rápidas do cabeçalho -->
+            <div class="flex items-center space-x-2">
+                <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-md text-sm font-medium transition flex items-center gap-2 shadow-lg shadow-blue-600/20">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Abrir Ficheiro(s)</span>
+                    <input type="file" id="fileInput" accept=".html,.htm" multiple class="hidden">
+                </label>
+                <button id="btnNewFile" class="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-md text-sm font-medium transition flex items-center gap-2 border border-white/10">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Novo</span>
+                </button>
+                <button id="btnDownload" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-md text-sm font-medium transition flex items-center gap-2 shadow-lg shadow-emerald-600/20">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Descarregar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex flex-col lg:flex-row gap-4 h-[calc(100vh-80px)]">
+
+        <!-- Painel Esquerdo: Lista de Ficheiros Carregados -->
+        <aside class="w-full lg:w-64 cyber-glass rounded-xl flex flex-col overflow-hidden border border-white/10 shrink-0">
+            <div class="p-3 bg-[#2A2F3C]/60 border-b border-white/10 flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-300 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-files text-blue-400"></i> Ficheiros (<span id="fileCount">0</span>)
+                </span>
+                <button id="btnClearAll" title="Remover Todos" class="text-xs text-gray-400 hover:text-red-400 transition">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </div>
+
+            <!-- Lista com scroll -->
+            <div id="fileList" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Os itens dos ficheiros serão inseridos aqui via JS -->
+            </div>
+        </aside>
+
+        <!-- Painel Central/Direito: Visualização + Editor -->
+        <section class="flex-1 flex flex-col gap-4 overflow-hidden h-full">
+
+            <!-- Secção de Pré-Visualização (Iframe) -->
+            <div class="cyber-glass rounded-xl flex flex-col flex-1 overflow-hidden border border-white/10">
+                <!-- Barra de ferramentas da Preview -->
+                <div class="p-2.5 bg-[#2A2F3C]/80 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-2">
+                        <span class="inline-block w-3 h-3 rounded-full bg-red-500/80"></span>
+                        <span class="inline-block w-3 h-3 rounded-full bg-yellow-500/80"></span>
+                        <span class="inline-block w-3 h-3 rounded-full bg-green-500/80"></span>
+                        <span id="activeFileName" class="text-xs font-mono text-gray-300 ml-2 truncate max-w-[200px]">Sem ficheiro selecionado</span>
+                    </div>
+
+                    <!-- Controlo de tamanho de visualização (Responsive toggles) -->
+                    <div class="flex items-center bg-black/30 rounded-lg p-0.5 border border-white/10">
+                        <button data-viewport="desktop" class="viewport-btn active text-xs px-2 py-1 rounded-md text-blue-400 font-medium transition" title="Desktop">
+                            <i class="fa-solid fa-desktop"></i>
+                        </button>
+                        <button data-viewport="tablet" class="viewport-btn text-xs px-2 py-1 rounded-md text-gray-400 hover:text-white font-medium transition" title="Tablet (768px)">
+                            <i class="fa-solid fa-tablet-stroke"></i>
+                        </button>
+                        <button data-viewport="mobile" class="viewport-btn text-xs px-2 py-1 rounded-md text-gray-400 hover:text-white font-medium transition" title="Mobile (375px)">
+                            <i class="fa-solid fa-mobile-stroke"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center space-x-1">
+                        <button id="btnRefreshPreview" class="p-1.5 text-gray-400 hover:text-white rounded-md hover:bg-white/10 transition" title="Recarregar Preview">
+                            <i class="fa-solid fa-rotate-right text-xs"></i>
+                        </button>
+                        <button id="btnOpenExternal" class="p-1.5 text-gray-400 hover:text-white rounded-md hover:bg-white/10 transition" title="Abrir numa nova aba">
+                            <i class="fa-solid fa-up-right-from-square text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contentor do iframe com centramento -->
+                <div class="flex-1 bg-gray-950/50 flex items-center justify-center overflow-auto p-2">
+                    <div id="previewWrapper" class="preview-container w-full h-full bg-white rounded shadow-2xl overflow-hidden relative">
+                        <iframe id="previewIframe" class="w-full h-full border-none" sandbox="allow-same-origin allow-scripts allow-forms" title="Preview HTML"></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secção do Editor de Código (Retrátil) -->
+            <div id="editorCard" class="cyber-glass rounded-xl flex flex-col border border-white/10 transition-all duration-300 h-[35%] min-h-[160px]">
+                <!-- Barra do Editor -->
+                <div class="p-2.5 bg-[#2A2F3C] border-b border-white/10 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-code text-xs text-blue-400"></i>
+                        <span class="text-xs font-semibold text-white">Código HTML</span>
+                        <span id="codeLength" class="text-[10px] bg-white/10 px-2 py-0.5 rounded text-gray-400">0 caracteres</span>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <button id="btnCopyCode" class="p-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/10 rounded transition flex items-center gap-1" title="Copiar Código">
+                            <i class="fa-solid fa-copy"></i>
+                            <span class="hidden sm:inline">Copiar</span>
+                        </button>
+                        <button id="btnToggleEditor" class="p-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/10 rounded transition" title="Minimizar / Expandir Editor">
+                            <i id="toggleIcon" class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Área de Texto do Código -->
+                <div id="editorContainer" class="flex-1 relative overflow-hidden">
+                    <textarea id="codeTextarea" class="w-full h-full p-3 font-mono text-xs sm:text-sm bg-[#1A1F2C] text-emerald-400 resize-none focus:outline-none leading-relaxed border-none" placeholder="Escreva ou selecione um código HTML aqui..." spellcheck="false"></textarea>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Notification Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- Script Principal -->
+    <script>
+        // Estado da aplicação
+        const state = {
+            files: [], // Array de { id, name, content, size }
+            activeFileId: null,
+            isEditorMinimized: false,
+            currentViewport: 'desktop'
+        };
+
+        // Elementos do DOM
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const fileCount = document.getElementById('fileCount');
+        const codeTextarea = document.getElementById('codeTextarea');
+        const previewIframe = document.getElementById('previewIframe');
+        const previewWrapper = document.getElementById('previewWrapper');
+        const activeFileName = document.getElementById('activeFileName');
+        const codeLength = document.getElementById('codeLength');
+        const editorCard = document.getElementById('editorCard');
+        const editorContainer = document.getElementById('editorContainer');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const toastContainer = document.getElementById('toastContainer');
+
+        // Botoes
+        const btnNewFile = document.getElementById('btnNewFile');
+        const btnDownload = document.getElementById('btnDownload');
+        const btnClearAll = document.getElementById('btnClearAll');
+        const btnRefreshPreview = document.getElementById('btnRefreshPreview');
+        const btnOpenExternal = document.getElementById('btnOpenExternal');
+        const btnCopyCode = document.getElementById('btnCopyCode');
+        const btnToggleEditor = document.getElementById('btnToggleEditor');
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            // Cria um ficheiro de exemplo por defeito
+            addFile('exemplo.html', getSampleHTML());
+            setupEventListeners();
+        });
+
+        // Configuração dos Event Listeners
+        function setupEventListeners() {
+            // Leitura de ficheiros de entrada
+            fileInput.addEventListener('change', handleFilesSelected);
+
+            // Edição em tempo real
+            codeTextarea.addEventListener('input', (e) => {
+                const activeFile = getActiveFile();
+                if (activeFile) {
+                    activeFile.content = e.target.value;
+                    updatePreview(activeFile.content);
+                    updateCodeMetrics(activeFile.content);
+                }
+            });
+
+            // Botão Novo Ficheiro
+            btnNewFile.addEventListener('click', () => {
+                const name = `novo_${state.files.length + 1}.html`;
+                const defaultContent = `<!DOCTYPE html>\n<html lang="pt">\n<head>\n  <meta charset="UTF-8">\n  <title>${name}</title>\n  <style>\n    body {\n      font-family: system-ui, sans-serif;\n      padding: 2rem;\n      background: #f8fafc;\n      color: #0f172a;\n    }\n  </style>\n</head>\n<body>\n  <h1>Novo Documento HTML</h1>\n  <p>Comece a editar o seu código aqui...</p>\n</body>\n</html>`;
+                addFile(name, defaultContent);
+                showToast('Ficheiro criado', `Ficheiro ${name} criado com sucesso.`);
+            });
+
+            // Botão Descarregar
+            btnDownload.addEventListener('click', downloadActiveFile);
+
+            // Limpar todos os ficheiros
+            btnClearAll.addEventListener('click', () => {
+                if (state.files.length === 0) return;
+                if (confirm('Tem a certeza de que deseja remover todos os ficheiros?')) {
+                    state.files = [];
+                    state.activeFileId = null;
+                    renderFileList();
+                    codeTextarea.value = '';
+                    updatePreview('');
+                    activeFileName.textContent = 'Sem ficheiro selecionado';
+                    updateCodeMetrics('');
+                    showToast('Lista Limpa', 'Todos os ficheiros foram removidos.');
+                }
+            });
+
+            // Recarregar Pré-visualização
+            btnRefreshPreview.addEventListener('click', () => {
+                const activeFile = getActiveFile();
+                if (activeFile) {
+                    updatePreview(activeFile.content);
+                    showToast('Atualizado', 'Pré-visualização recarregada.');
+                }
+            });
+
+            // Abrir pré-visualização numa nova janela
+            btnOpenExternal.addEventListener('click', () => {
+                const activeFile = getActiveFile();
+                if (!activeFile) return;
+                const blob = new Blob([activeFile.content], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank');
+            });
+
+            // Copiar Código
+            btnCopyCode.addEventListener('click', () => {
+                const activeFile = getActiveFile();
+                if (!activeFile || !activeFile.content) return;
+                
+                // Fallback / standard clipboard write
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(activeFile.content)
+                        .then(() => showToast('Copiado!', 'Código copiado para a área de transferência.'))
+                        .catch(() => fallbackCopy(activeFile.content));
+                } else {
+                    fallbackCopy(activeFile.content);
+                }
+            });
+
+            // Toggle Minimizar Editor
+            btnToggleEditor.addEventListener('click', () => {
+                state.isEditorMinimized = !state.isEditorMinimized;
+                if (state.isEditorMinimized) {
+                    editorCard.classList.remove('h-[35%]', 'min-h-[160px]');
+                    editorCard.classList.add('h-11');
+                    editorContainer.classList.add('hidden');
+                    toggleIcon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+                } else {
+                    editorCard.classList.add('h-[35%]', 'min-h-[160px]');
+                    editorCard.classList.remove('h-11');
+                    editorContainer.classList.remove('hidden');
+                    toggleIcon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+                }
+            });
+
+            // Alterar Viewport do Iframe (Desktop, Tablet, Mobile)
+            document.querySelectorAll('.viewport-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const target = e.currentTarget;
+                    const viewport = target.getAttribute('data-viewport');
+
+                    document.querySelectorAll('.viewport-btn').forEach(b => {
+                        b.classList.remove('active', 'text-blue-400');
+                        b.classList.add('text-gray-400');
+                    });
+
+                    target.classList.add('active', 'text-blue-400');
+                    target.classList.remove('text-gray-400');
+
+                    state.currentViewport = viewport;
+
+                    // Ajustar largura do wrapper
+                    if (viewport === 'mobile') {
+                        previewWrapper.style.width = '375px';
+                        previewWrapper.style.height = '667px';
+                    } else if (viewport === 'tablet') {
+                        previewWrapper.style.width = '768px';
+                        previewWrapper.style.height = '100%';
+                    } else {
+                        previewWrapper.style.width = '100%';
+                        previewWrapper.style.height = '100%';
+                    }
+                });
+            });
+        }
+
+        // Adicionar novo ficheiro ao estado
+        function addFile(name, content) {
+            const id = 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+            const fileObj = {
+                id,
+                name,
+                content,
+                size: new Blob([content]).size
+            };
+            state.files.push(fileObj);
+            selectFile(id);
+            renderFileList();
+        }
+
+        // Processar ficheiros selecionados do disco
+        function handleFilesSelected(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+
+            let loadedCount = 0;
+            Array.from(files).forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const content = e.target.result;
+                    addFile(file.name, content);
+                    loadedCount++;
+
+                    if (loadedCount === files.length) {
+                        showToast('Ficheiros carregados', `${loadedCount} ficheiro(s) adicionado(s) à lista.`);
+                        fileInput.value = ''; // Reset input
+                    }
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        // Selecionar ficheiro ativo
+        function selectFile(id) {
+            state.activeFileId = id;
+            const activeFile = getActiveFile();
+            if (activeFile) {
+                codeTextarea.value = activeFile.content;
+                activeFileName.textContent = activeFile.name;
+                updatePreview(activeFile.content);
+                updateCodeMetrics(activeFile.content);
+            }
+            renderFileList();
+        }
+
+        // Obter o objeto do ficheiro ativo
+        function getActiveFile() {
+            return state.files.find(f => f.id === state.activeFileId);
+        }
+
+        // Remover ficheiro
+        function removeFile(id, event) {
+            event.stopPropagation();
+            const index = state.files.findIndex(f => f.id === id);
+            if (index !== -1) {
+                const removedName = state.files[index].name;
+                state.files.splice(index, 1);
+                
+                if (state.activeFileId === id) {
+                    if (state.files.length > 0) {
+                        selectFile(state.files[Math.max(0, index - 1)].id);
+                    } else {
+                        state.activeFileId = null;
+                        codeTextarea.value = '';
+                        updatePreview('');
+                        activeFileName.textContent = 'Sem ficheiro selecionado';
+                        updateCodeMetrics('');
+                    }
+                } else {
+                    renderFileList();
+                }
+                showToast('Ficheiro Removido', `${removedName} foi removido.`);
+            }
+        }
+
+        // Atualizar visualização do Iframe
+        function updatePreview(html) {
+            try {
+                previewIframe.srcdoc = html || '<div style="color: #94a3b8; font-family: sans-serif; display: grid; place-content: center; height: 100vh; text-align: center;"><div><p style="font-size: 1.2rem; font-weight: 600;">Sem Conteúdo</p><p style="font-size: 0.85rem;">Selecione ou crie um ficheiro para ver a pré-visualização</p></div></div>';
+            } catch (err) {
+                console.error("Erro ao atualizar iframe:", err);
+            }
+        }
+
+        // Atualizar contador de caracteres
+        function updateCodeMetrics(text) {
+            const count = text ? text.length : 0;
+            codeLength.textContent = `${count.toLocaleString('pt-PT')} caracteres`;
+        }
+
+        // Renderizar lista lateral de ficheiros
+        function renderFileList() {
+            fileCount.textContent = state.files.length;
+            fileList.innerHTML = '';
+
+            if (state.files.length === 0) {
+                fileList.innerHTML = `
+                    <div class="text-center py-8 px-2 text-gray-500 text-xs">
+                        <i class="fa-solid fa-file-code text-2xl mb-2 opacity-40"></i>
+                        <p>Nenhum ficheiro aberto.</p>
+                        <p class="text-[10px] text-gray-600 mt-1">Carregue ou crie um novo ficheiro.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            state.files.forEach(file => {
+                const isActive = file.id === state.activeFileId;
+                const fileEl = document.createElement('div');
+                fileEl.className = `group flex items-center justify-between p-2 rounded-lg cursor-pointer transition-all duration-200 border ${
+                    isActive 
+                    ? 'bg-blue-600/20 border-blue-500/40 text-white shadow-sm' 
+                    : 'hover:bg-white/5 border-transparent text-gray-400 hover:text-gray-200'
+                }`;
+
+                fileEl.onclick = () => selectFile(file.id);
+
+                fileEl.innerHTML = `
+                    <div class="flex items-center space-x-2 truncate">
+                        <i class="fa-solid fa-code text-xs ${isActive ? 'text-blue-400' : 'text-gray-500'}"></i>
+                        <span class="text-xs font-medium truncate">${escapeHtml(file.name)}</span>
+                    </div>
+                    <button class="btn-delete text-gray-500 hover:text-red-400 opacity-0 group-hover:opacity-100 p-1 transition" title="Remover">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                `;
+
+                fileEl.querySelector('.btn-delete').onclick = (e) => removeFile(file.id, e);
+                fileList.appendChild(fileEl);
+            });
+        }
+
+        // Descarregar ficheiro atualmente ativo
+        function downloadActiveFile() {
+            const activeFile = getActiveFile();
+            if (!activeFile) {
+                showToast('Aviso', 'Nenhum ficheiro ativo para descarregar.');
+                return;
+            }
+
+            const blob = new Blob([activeFile.content], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = activeFile.name || 'documento.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Ficheiro Descarregado', `Transferência de ${activeFile.name} concluída.`);
+        }
+
+        // Utilitário para Notificações Toast
+        function showToast(title, message) {
+            const toast = document.createElement('div');
+            toast.className = 'cyber-glass bg-[#16222F]/90 border border-blue-500/30 text-white px-4 py-3 rounded-lg shadow-xl flex items-center space-x-3 transition-all duration-300 transform translate-y-2 opacity-0 max-w-xs';
+            toast.innerHTML = `
+                <div class="text-blue-400 text-lg">
+                    <i class="fa-solid fa-circle-info"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 class="text-xs font-bold text-white">${escapeHtml(title)}</h4>
+                    <p class="text-[11px] text-gray-300 leading-tight">${escapeHtml(message)}</p>
+                </div>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            // Animação de entrada
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Animação de saída
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Fallback de cópia
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            showToast('Copiado!', 'Código copiado para a área de transferência.');
+        }
+
+        // Escapar HTML seguro
+        function escapeHtml(string) {
+            const div = document.createElement('div');
+            div.innerText = string;
+            return div.innerHTML;
+        }
+
+        // Conteúdo Exemplo
+        function getSampleHTML() {
+            return `<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exemplo de Apresentação</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-6">
+    <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+        <div class="w-16 h-16 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+            ⚡
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Preview em Tempo Real</h1>
+        <p class="text-slate-400 text-sm">
+            Edite o código no painel inferior para ver as alterações instantaneamente nesta janela!
+        </p>
+        <button onclick="alert('Funciona perfeitamente!')" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-medium transition shadow-lg shadow-blue-600/30">
+            Experimentar Interação
+        </button>
+    </div>
+</body>
+</html>`;
+        }
+    </script>
+</body>
+</html>
+
