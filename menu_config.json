@@ -1,0 +1,98 @@
+[
+  {
+    "id": "_kqynky5wv",
+    "name": "Minhas Tarefas",
+    "icon": "fas fa-code",
+    "path": "pages/projects/mist_intro_10s.html"
+  },
+  {
+    "id": "_itajh4e34",
+    "name": "Cars Sounds",
+    "icon": "fas fa-bolt",
+    "path": "pages/cars_sounds.html"
+  },
+  {
+    "type": "category-title",
+    "name": "MENU"
+  },
+  {
+    "id": "_bn0q4qryw",
+    "name": "Visão Geral",
+    "icon": "fas fa-chart-pie",
+    "path": "pages/props_sound_pack_merger.html"
+  },
+  {
+    "id": "_4mrbue0kg",
+    "name": "5️⃣Ⓜ️💻",
+    "icon": "fas fa-folder",
+    "sub": [
+      {
+        "id": "_vchdex1an",
+        "name": "Projeto Alpha",
+        "path": "pages/projects/alpha.html"
+      },
+      {
+        "id": "_1z5gprdde",
+        "name": "Projeto Beta",
+        "path": "pages/projects/beta.html"
+      },
+      {
+        "id": "_5asvh7bk1",
+        "name": "Projeto SHX",
+        "path": "pages/projects/MIST_Cleaner_Suite_v5.html"
+      },
+      {
+        "id": "_issbvnm3b",
+        "name": "Todos os Projetos",
+        "path": "pages/projects/all.html"
+      },
+      {
+        "id": "_fns5yl66j",
+        "name": "Toolkit",
+        "path": "pages/5m/toolkit.html",
+        "icon": "fa-solid fa-shield-halved"
+      }
+    ],
+    "path": ""
+  },
+  {
+    "id": "_jscv17xmb",
+    "name": "Mensagens",
+    "icon": "fas fa-envelope",
+    "path": "pages/messages.html"
+  },
+  {
+    "id": "_0jgll4fb0",
+    "name": "Membros da Equipe",
+    "icon": "fas fa-users",
+    "path": "pages/team-members.html"
+  },
+  {
+    "id": "_ow33e66xv",
+    "name": "Calendário",
+    "icon": "fas fa-calendar-alt",
+    "path": "pages/calendar.html"
+  },
+  {
+    "type": "category-title",
+    "name": "GERAL"
+  },
+  {
+    "id": "_mi9c2q2ge",
+    "name": "Configurações",
+    "icon": "fas fa-cog",
+    "path": "pages/settings.html"
+  },
+  {
+    "id": "_4xzeuyach",
+    "name": "Suporte & Ajuda",
+    "icon": "fas fa-question-circle",
+    "path": "pages/support.html"
+  },
+  {
+    "id": "_12lbbfy0s",
+    "name": "5️⃣Ⓜ️",
+    "path": "5m",
+    "icon": "fa-solid fa-trophy"
+  }
+]
