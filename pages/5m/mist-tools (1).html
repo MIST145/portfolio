@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIST — Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+@property --rotate { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+body { margin:0; background:#070809; }
+
+/* ===================== NAV ===================== */
+.topnav { position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 18px; background:#070809; border-bottom:1px solid #1e2330; font-family:'Share Tech Mono',monospace; }
+.topnav .brand { font-size:12px; letter-spacing:3px; color:#00e5ff; text-shadow:0 0 12px rgba(0,229,255,0.4); }
+.topnav .brand span { color:#4a5568; }
+.nav-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.nav-btn { background:transparent; border:1px solid #1e2330; color:#4a5568; padding:7px 14px; font-family:'Syne',sans-serif; font-weight:700; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; transition:all 0.15s; border-radius:2px; }
+.nav-btn:hover { color:#c8d0e0; border-color:#00e5ff; }
+.nav-btn.active { background:#00e5ff; color:#000; border-color:#00e5ff; }
+
+/* ===================== APP CONTAINERS ===================== */
+.app { display:none; }
+.app.active { display:block; }
+
+/* =====================================================================
+   FILE SCANNER (scoped .app-scan)
+   ===================================================================== */
+.app-scan { --bg:#0a0c0f; --surface:#111318; --border:#1e2330; --accent:#00e5ff; --accent2:#ff6b35; --purple:#a855f7; --lime:#84cc16; --text:#c8d0e0; --dim:#4a5568; --green:#39ff14; --card:#13161d; --deeper:#070809; background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; overflow-x:hidden; }
+.app-scan * { margin:0; padding:0; box-sizing:border-box; }
+.app-scan::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+.app-scan .container { position:relative; z-index:1; max-width:1060px; margin:0 auto; padding:48px 24px 80px; }
+.app-scan header { margin-bottom:48px; }
+.app-scan .badge { display:inline-block; font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--accent); border:1px solid var(--accent); padding:4px 10px; margin-bottom:16px; text-transform:uppercase; opacity:0.8; }
+.app-scan h1 { font-size:clamp(2rem,5vw,3.5rem); font-weight:800; line-height:1; color:#fff; letter-spacing:-1px; }
+.app-scan h1 .c-cyan { color:var(--accent); text-shadow:0 0 22px rgba(0,229,255,0.5); }
+.app-scan h1 .c-orange { color:var(--accent2); }
+.app-scan h1 .c-purple { color:var(--purple); }
+.app-scan .subtitle { margin-top:10px; font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--dim); letter-spacing:1px; }
+.app-scan .drop-zone { border:1px solid var(--border); border-radius:4px; padding:44px 32px; text-align:center; background:var(--card); position:relative; overflow:hidden; transition:border-color 0.2s,background 0.2s; cursor:pointer; }
+.app-scan .drop-zone::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:0; transition:opacity 0.3s; }
+.app-scan .drop-zone:hover::before { opacity:1; }
+.app-scan .drop-zone:hover { border-color:var(--accent); background:rgba(0,229,255,0.02); }
+.app-scan .drop-icon { width:56px; height:56px; margin:0 auto 16px; border:1px solid var(--border); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:24px; background:var(--surface); transition:border-color 0.2s; }
+.app-scan .drop-zone:hover .drop-icon { border-color:var(--accent); }
+.app-scan .drop-label { font-size:15px; font-weight:700; color:#fff; margin-bottom:6px; }
+.app-scan .drop-sub { font-family:'Share Tech Mono',monospace; font-size:12px; color:var(--dim); }
+#folderInput { display:none; }
+#selectedPath { display:none; margin-top:12px; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:3px; font-family:'Share Tech Mono',monospace; font-size:12px; color:var(--accent); word-break:break-all; }
+#selectedPath.visible { display:block; }
+.app-scan .btn-row { display:flex; gap:12px; margin-top:20px; }
+.app-scan .btn { flex:1; padding:14px 24px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:2px; text-transform:uppercase; border:none; border-radius:3px; cursor:pointer; transition:all 0.15s; }
+.app-scan .btn-primary { background:var(--accent); color:#000; }
+.app-scan .btn-primary:hover { background:#33ecff; transform:translateY(-1px); }
+.app-scan .btn-primary:disabled { background:var(--border); color:var(--dim); cursor:not-allowed; transform:none; }
+.app-scan .btn-secondary { background:transparent; color:var(--text); border:1px solid var(--border); }
+.app-scan .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+#statusBar { display:none; margin-top:20px; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:3px; font-family:'Share Tech Mono',monospace; font-size:12px; color:var(--dim); }
+#statusBar.visible { display:flex; align-items:center; gap:10px; }
+.app-scan .spinner { width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.6s linear infinite; flex-shrink:0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.app-scan .divider { border:none; border-top:1px solid var(--border); margin:36px 0; }
+#resultsSection { display:none; margin-top:32px; }
+#resultsSection.visible { display:block; }
+.app-scan .stat-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px; }
+.app-scan .stat { font-family:'Share Tech Mono',monospace; font-size:11px; padding:5px 12px; border-radius:2px; display:flex; align-items:center; gap:7px; }
+.app-scan .stat-ytyp { background:rgba(0,229,255,0.07); border:1px solid rgba(0,229,255,0.25); color:var(--accent); }
+.app-scan .stat-ydr { background:rgba(255,107,53,0.07); border:1px solid rgba(255,107,53,0.25); color:var(--accent2); }
+.app-scan .stat-names { background:rgba(168,85,247,0.07); border:1px solid rgba(168,85,247,0.25); color:var(--purple); }
+.app-scan .stat-peds { background:rgba(132,204,22,0.07); border:1px solid rgba(132,204,22,0.25); color:var(--lime); }
+.app-scan .ext-tabs { display:flex; border-bottom:1px solid var(--border); margin-bottom:28px; }
+.app-scan .ext-tab { padding:12px 22px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--dim); background:transparent; border:none; cursor:pointer; transition:color 0.15s; display:flex; align-items:center; gap:9px; position:relative; }
+.app-scan .ext-tab::after { content:''; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:transparent; transition:background 0.15s; }
+.app-scan .ext-tab:hover { color:var(--text); }
+.app-scan .ext-tab.active-ytyp { color:var(--accent); } .app-scan .ext-tab.active-ytyp::after { background:var(--accent); }
+.app-scan .ext-tab.active-ydr { color:var(--accent2); } .app-scan .ext-tab.active-ydr::after { background:var(--accent2); }
+.app-scan .ext-tab.active-names { color:var(--purple); } .app-scan .ext-tab.active-names::after { background:var(--purple); }
+.app-scan .ext-tab.active-peds { color:var(--lime); } .app-scan .ext-tab.active-peds::after { background:var(--lime); }
+.app-scan .tab-count { font-family:'Share Tech Mono',monospace; font-size:10px; padding:2px 6px; border-radius:2px; }
+.app-scan .ext-tab.active-ytyp .tab-count { background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--accent); }
+.app-scan .ext-tab.active-ydr .tab-count { background:rgba(255,107,53,0.12); border:1px solid rgba(255,107,53,0.3); color:var(--accent2); }
+.app-scan .ext-tab.active-names .tab-count { background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3); color:var(--purple); }
+.app-scan .ext-tab.active-peds .tab-count { background:rgba(132,204,22,0.12); border:1px solid rgba(132,204,22,0.3); color:var(--lime); }
+.app-scan .tab-count.neutral { background:rgba(74,85,104,0.15); border:1px solid rgba(74,85,104,0.3); color:var(--dim); }
+.app-scan .tab-panel { display:none; }
+.app-scan .tab-panel.active { display:block; }
+.app-scan .panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
+.app-scan .panel-title { font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--dim); }
+.app-scan .panel-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.app-scan .act-btn { padding:8px 16px; font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; background:transparent; color:var(--text); border:1px solid var(--border); border-radius:2px; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; gap:6px; }
+.app-scan .act-btn:hover { border-color:var(--accent); color:var(--accent); }
+.app-scan .act-btn.danger { color:var(--accent2); border-color:rgba(255,107,53,0.35); }
+.app-scan .act-btn.danger:hover { border-color:var(--accent2); background:rgba(255,107,53,0.05); }
+.app-scan .view-controls { display:flex; gap:14px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+.app-scan .view-toggle { display:flex; border:1px solid var(--border); border-radius:3px; overflow:hidden; }
+.app-scan .view-toggle button { background:transparent; border:none; color:var(--dim); padding:7px 16px; cursor:pointer; font-family:'Syne',sans-serif; font-weight:700; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; transition:all 0.15s; }
+.app-scan .view-toggle button.active { background:var(--accent); color:#000; }
+.app-scan .view-toggle button.active-lime { background:var(--lime); color:#000; }
+.app-scan .view-toggle button:hover:not(.active):not(.active-lime) { color:var(--text); }
+.app-scan .folder-selector { display:none; align-items:center; gap:10px; background:var(--surface); padding:7px 12px; border:1px solid var(--border); border-radius:3px; }
+.app-scan .folder-selector.visible { display:flex; }
+.app-scan .folder-selector select { background:var(--card); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:2px; min-width:200px; font-family:'Share Tech Mono',monospace; font-size:12px; cursor:pointer; transition:border-color 0.15s; outline:none; }
+.app-scan .folder-selector select:focus { border-color:var(--accent); }
+.app-scan .folder-label { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--dim); }
+.app-scan .folder-info { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--dim); }
+.app-scan .output-area { width:100%; background:var(--deeper); border:1px solid var(--border); border-radius:4px; padding:20px; font-family:'Share Tech Mono',monospace; font-size:13px; line-height:1.85; color:var(--text); resize:vertical; min-height:220px; max-height:520px; outline:none; overflow-y:auto; overflow-x:auto; white-space:pre; transition:border-color 0.2s; }
+.app-scan .output-area:focus { border-color:var(--accent); }
+.app-scan .output-area.ydr-focus:focus { border-color:var(--accent2); }
+.app-scan .output-area.names-focus:focus { border-color:var(--purple); }
+.app-scan .output-area.peds-focus:focus { border-color:var(--lime); }
+.app-scan .output-area::-webkit-scrollbar { width:8px; height:8px; }
+.app-scan .output-area::-webkit-scrollbar-track { background:var(--surface); border-radius:4px; }
+.app-scan .output-area::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+.app-scan .output-area::-webkit-scrollbar-thumb:hover { background:var(--dim); }
+.app-scan .output-area { scrollbar-width:thin; scrollbar-color:var(--border) var(--surface); }
+.app-scan .hl-kw { color:var(--accent2); } .app-scan .hl-a1 { color:#a8daff; } .app-scan .hl-a2 { color:var(--green); }
+#ytypPre { background:var(--deeper); border:1px solid var(--border); border-radius:4px; padding:20px; font-family:'Share Tech Mono',monospace; font-size:13px; line-height:1.85; overflow-x:auto; overflow-y:auto; white-space:pre; min-height:220px; max-height:520px; color:var(--text); transition:border-color 0.2s; }
+.app-scan .hl-brace { color:var(--dim); } .app-scan .hl-key { color:#a8daff; } .app-scan .hl-eq { color:var(--dim); } .app-scan .hl-lbl { color:var(--lime); } .app-scan .hl-mdl { color:var(--green); }
+#pedsPre { background:var(--deeper); border:1px solid var(--border); border-radius:4px; padding:20px; font-family:'Share Tech Mono',monospace; font-size:13px; line-height:1.85; overflow-x:auto; overflow-y:auto; white-space:pre; min-height:220px; max-height:520px; color:var(--text); transition:border-color 0.2s; }
+.app-scan .copy-btn { margin-top:10px; width:100%; padding:12px; background:transparent; border:1px solid var(--border); border-radius:3px; color:var(--text); font-family:'Syne',sans-serif; font-weight:700; font-size:12px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+.app-scan .copy-btn:hover { border-color:var(--green); color:var(--green); }
+.app-scan .copy-btn.copied { border-color:var(--green); color:var(--green); background:rgba(57,255,20,0.04); }
+.app-scan .names-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+@media (max-width:860px) { .app-scan .names-grid { grid-template-columns:1fr; } }
+.app-scan .peds-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+@media (max-width:720px) { .app-scan .peds-grid { grid-template-columns:1fr; } }
+.app-scan .col-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.app-scan .col-title { font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:3px; text-transform:uppercase; display:flex; align-items:center; gap:8px; }
+.app-scan .col-title-yft { color:var(--accent); } .app-scan .col-title-meta { color:#a8daff; } .app-scan .col-title-final { color:var(--purple); }
+.app-scan .col-title-p1 { color:var(--accent); } .app-scan .col-title-p2 { color:var(--lime); }
+.app-scan .col-count { font-family:'Share Tech Mono',monospace; font-size:10px; padding:2px 6px; border-radius:2px; }
+.app-scan .cnt-yft { background:rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.25); color:var(--accent); }
+.app-scan .cnt-meta { background:rgba(168,212,255,0.08); border:1px solid rgba(168,212,255,0.2); color:#a8daff; }
+.app-scan .cnt-final { background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.25); color:var(--purple); }
+.app-scan .cnt-p1 { background:rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.25); color:var(--accent); }
+.app-scan .cnt-p2 { background:rgba(132,204,22,0.08); border:1px solid rgba(132,204,22,0.25); color:var(--lime); }
+.app-scan .col-btns { display:flex; align-items:center; gap:6px; }
+.app-scan .min-btn { background:transparent; border:1px solid var(--border); color:var(--dim); width:26px; height:26px; border-radius:2px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.15s; line-height:1; }
+.app-scan .min-btn:hover { border-color:var(--accent); color:var(--accent); }
+.app-scan .icon-copy-sm { background:transparent; border:1px solid var(--border); color:var(--dim); padding:4px 8px; border-radius:2px; cursor:pointer; font-size:12px; transition:all 0.15s; font-family:'Share Tech Mono',monospace; }
+.app-scan .icon-copy-sm:hover { border-color:var(--green); color:var(--green); }
+.app-scan .ta-wrap { position:relative; border-radius:4px; overflow:hidden; z-index:0; }
+.app-scan .ta-wrap .output-area { position:relative; z-index:2; background:rgba(7,8,9,0.95) !important; min-height:320px; max-height:480px; }
+.app-scan .ta-wrap .peds-pre { position:relative; z-index:2; background:rgba(7,8,9,0.95) !important; min-height:320px; max-height:480px; }
+.app-scan .anim-border { width:calc(100% + 18px); height:calc(100% + 18px); position:absolute; top:-9px; left:-9px; z-index:1; animation:spinRotate 3s linear infinite; border-radius:inherit; pointer-events:none; }
+.app-scan .anim-border-lime .anim-border::before, .app-scan .anim-border-lime .anim-border::after {
+  background-image:linear-gradient(var(--rotate),rgba(57,255,20,0.5) 0%,rgba(132,204,22,0.75) 12%,rgba(0,229,255,0.7) 24%,rgba(0,212,255,0.7) 36%,rgba(132,204,22,0.65) 48%,rgba(57,255,20,0.6) 60%,rgba(0,229,255,0.75) 72%,rgba(132,204,22,0.7) 84%,rgba(57,255,20,0.5) 100%) !important;
+}
+.app-scan .anim-border::before { content:''; position:absolute; width:100%; height:100%; background-image:linear-gradient(var(--rotate),rgba(0,123,255,0.65) 0%,rgba(0,229,255,0.8) 12%,rgba(57,96,230,0.85) 24%,rgba(103,32,236,0.8) 36%,rgba(168,85,247,0.65) 48%,rgba(45,212,191,0.75) 60%,rgba(6,182,212,0.85) 72%,rgba(59,130,246,0.75) 84%,rgba(0,123,255,0.65) 100%); border-radius:inherit; animation:opacityChange 3s linear infinite; }
+.app-scan .anim-border::after { content:''; position:absolute; width:100%; height:100%; background-image:linear-gradient(var(--rotate),rgba(0,123,255,0.65) 0%,rgba(0,229,255,0.8) 12%,rgba(57,96,230,0.85) 24%,rgba(103,32,236,0.8) 36%,rgba(168,85,247,0.65) 48%,rgba(45,212,191,0.75) 60%,rgba(6,182,212,0.85) 72%,rgba(59,130,246,0.75) 84%,rgba(0,123,255,0.65) 100%); filter:blur(12px); border-radius:inherit; opacity:0.45; }
+@keyframes spinRotate { 0%{ --rotate:0deg; } 100%{ --rotate:360deg; } }
+@keyframes opacityChange { 0%,100%{ opacity:0.8; } 50%{ opacity:1; } }
+.app-scan .minimized-bar { height:48px; background:var(--surface); border:1px solid var(--border); border-radius:4px; display:flex; align-items:center; justify-content:center; font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--dim); cursor:pointer; transition:border-color 0.15s; }
+.app-scan .minimized-bar:hover { border-color:var(--accent); }
+#noResults { display:none; padding:32px; text-align:center; border:1px dashed var(--border); border-radius:4px; color:var(--dim); font-family:'Share Tech Mono',monospace; font-size:13px; }
+#noResults.visible { display:block; }
+/* toast do scanner (anexado ao body) */
+.toast { position:fixed; bottom:30px; right:30px; background:#111318; border:1px solid #1e2330; color:#c8d0e0; padding:14px 20px; border-radius:4px; z-index:1000; transform:translateY(80px); opacity:0; transition:all 0.3s ease; max-width:300px; font-family:'Share Tech Mono',monospace; font-size:12px; letter-spacing:1px; }
+.toast.show { transform:translateY(0); opacity:1; }
+.toast.success { border-color:#39ff14; color:#39ff14; }
+.toast.error { border-color:#ff6b35; color:#ff6b35; }
+@media (max-width:600px) {
+  .app-scan h1 { font-size:2rem; }
+  .app-scan .ext-tab { font-size:11px; padding:10px 10px; letter-spacing:1px; }
+  .app-scan .panel-header { flex-direction:column; align-items:flex-start; }
+}
+
+/* =====================================================================
+   MODEL LIST CONVERTER (scoped .app-conv)
+   ===================================================================== */
+.app-conv { --bg:#05080d; --panel:#0a1119; --panel2:#0d1722; --line:#12304a; --cyan:#00e5ff; --blue:#007bff; --green:#00ff9c; --red:#ff3860; --text:#c9e8f2; --dim:#5d7f92; --mono:'Share Tech Mono','JetBrains Mono',Consolas,'Courier New',monospace; --head:'Orbitron','Share Tech Mono',sans-serif; background:var(--bg); color:var(--text); font-family:var(--mono); font-size:14px; min-height:100vh; position:relative; }
+.app-conv *{box-sizing:border-box}
+.app-conv::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(to bottom,rgba(0,229,255,.035) 0,rgba(0,229,255,.035) 1px,transparent 1px,transparent 3px);}
+.app-conv .wrap{max-width:1200px;margin:0 auto;padding:24px 18px 60px}
+.app-conv header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.app-conv h1{margin:0;font-family:var(--head);font-weight:800;font-size:22px;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 12px rgba(0,229,255,.45)}
+.app-conv h1 span{color:var(--blue)}
+.app-conv .sub{color:var(--dim);font-size:12px;letter-spacing:1px}
+.app-conv .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.app-conv .grid{grid-template-columns:1fr}}
+.app-conv .panel{background:var(--panel);border:1px solid var(--line);padding:14px;position:relative}
+.app-conv .panel::before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.app-conv .panel h2{margin:0 0 10px;font-family:var(--head);font-size:12px;letter-spacing:2px;color:var(--cyan);font-weight:600}
+.app-conv .full{grid-column:1/-1}
+.app-conv textarea,.app-conv input[type=text],.app-conv select{width:100%;background:#060b11;border:1px solid var(--line);color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 9px;outline:none;border-radius:0}
+.app-conv textarea{resize:vertical;min-height:190px;line-height:1.5;white-space:pre}
+.app-conv textarea:focus,.app-conv input[type=text]:focus,.app-conv select:focus{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,229,255,.25)}
+.app-conv button{background:transparent;border:1px solid var(--cyan);color:var(--cyan);font-family:var(--mono);font-size:13px;padding:7px 14px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:.12s}
+.app-conv button:hover{background:var(--cyan);color:#001018}
+.app-conv button.alt{border-color:var(--blue);color:#5aa8ff}
+.app-conv button.alt:hover{background:var(--blue);color:#fff}
+.app-conv button.ok{border-color:var(--green);color:var(--green)}
+.app-conv button.ok:hover{background:var(--green);color:#00140b}
+.app-conv button.danger{border-color:var(--red);color:var(--red)}
+.app-conv button.danger:hover{background:var(--red);color:#fff}
+.app-conv .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.app-conv .seg{display:inline-flex;border:1px solid var(--line)}
+.app-conv .seg button{border:0;border-right:1px solid var(--line);color:var(--dim);padding:8px 18px}
+.app-conv .seg button:last-child{border-right:0}
+.app-conv .seg button.on{background:var(--cyan);color:#001018}
+.app-conv .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.app-conv label.f{display:block;font-size:11px;color:var(--dim);letter-spacing:1px;margin-bottom:4px;text-transform:uppercase}
+.app-conv .chk{display:inline-flex;align-items:center;gap:6px;color:var(--text);font-size:12px;cursor:pointer;user-select:none}
+.app-conv input[type=checkbox]{accent-color:var(--cyan);width:15px;height:15px;cursor:pointer}
+.app-conv .tablewrap{max-height:460px;overflow:auto;border:1px solid var(--line)}
+.app-conv table{width:100%;border-collapse:collapse}
+.app-conv th{position:sticky;top:0;background:var(--panel2);color:var(--cyan);font-size:11px;letter-spacing:1px;text-align:left;padding:8px;border-bottom:1px solid var(--line);z-index:2}
+.app-conv td{padding:4px 6px;border-bottom:1px solid #0e1d2b}
+.app-conv td input[type=text]{padding:5px 7px;font-size:12px}
+.app-conv tr.sel td{background:rgba(0,229,255,.06)}
+.app-conv td.n{color:var(--dim);width:44px;text-align:right}
+.app-conv td.c{width:34px;text-align:center}
+.app-conv .x{padding:2px 8px;font-size:12px}
+.app-conv .stat{color:var(--dim);font-size:12px}
+.app-conv .stat b{color:var(--green);font-weight:400}
+.app-conv .empty{padding:26px;text-align:center;color:var(--dim)}
+.app-conv #out{min-height:220px;color:var(--green)}
+.app-conv .c-toast{position:fixed;right:18px;bottom:18px;background:var(--panel2);border:1px solid var(--cyan);color:var(--cyan);padding:10px 16px;opacity:0;transform:translateY(10px);transition:.2s;z-index:60;pointer-events:none}
+.app-conv .c-toast.show{opacity:1;transform:none}
+.app-conv .hint{color:var(--dim);font-size:12px;margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="brand">MIST <span>//</span> TOOLS</div>
+  <div class="nav-tabs">
+    <button class="nav-btn active" id="navScan" onclick="showApp('scan')">File Scanner</button>
+    <button class="nav-btn" id="navConv" onclick="showApp('conv')">Model List Converter</button>
+  </div>
+</nav>
+
+<!-- ============================ FILE SCANNER ============================ -->
+<div class="app app-scan active" id="appScan">
+<div class="container">
+  <header>
+    <div class="badge">// FiveM Tool</div>
+    <h1><span class="c-cyan">MIST</span><span style="color:var(--dim);font-weight:400;font-size:0.55em;letter-spacing:2px;"> // </span><span class="c-orange">File</span> <span class="c-purple">Scanner</span></h1>
+    <p class="subtitle">.ytyp &nbsp;·&nbsp; .ydr &nbsp;·&nbsp; _hi.yft &amp; vehicles.meta &nbsp;·&nbsp; peds.meta &nbsp;→&nbsp; FiveM resource entries</p>
+  </header>
+  <div class="drop-zone" id="dropZone" onclick="document.getElementById('folderInput').click()">
+    <div class="drop-icon">📁</div>
+    <div class="drop-label">Select Folder</div>
+    <div class="drop-sub">Click to open file explorer</div>
+    <input type="file" id="folderInput" webkitdirectory multiple>
+  </div>
+  <div id="selectedPath"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="scanBtn" disabled onclick="runScan()">⚡ Start Scanner</button>
+    <button class="btn btn-secondary" id="clearBtn" disabled onclick="resetAll()">✕ Clear</button>
+  </div>
+  <div id="statusBar"><div class="spinner"></div><span id="statusText">Analyzing...</span></div>
+  <hr class="divider">
+  <div id="noResults">No relevant files found in the selected folder.</div>
+  <div id="resultsSection">
+    <div class="stat-bar">
+      <div class="stat stat-ytyp">⬡ <span id="statYtyp">0</span> .ytyp</div>
+      <div class="stat stat-ydr">◈ <span id="statYdr">0</span> .ydr</div>
+      <div class="stat stat-names">◇ <span id="statHiyft">0</span> _hi.yft &nbsp;·&nbsp; <span id="statMeta">0</span> modelNames &nbsp;·&nbsp; <span id="statFinal">0</span> final</div>
+      <div class="stat stat-peds">⊕ <span id="statPeds">0</span> peds</div>
+    </div>
+    <div class="ext-tabs">
+      <button class="ext-tab active-ytyp" id="tabYtyp" onclick="switchTab('ytyp')">.YTYP <span class="tab-count" id="cntYtyp">0</span></button>
+      <button class="ext-tab" id="tabYdr" onclick="switchTab('ydr')">.YDR <span class="tab-count neutral" id="cntYdr">0</span></button>
+      <button class="ext-tab" id="tabNames" onclick="switchTab('names')">NAMES <span class="tab-count neutral" id="cntNames">0</span></button>
+      <button class="ext-tab" id="tabPeds" onclick="switchTab('peds')">PEDS <span class="tab-count neutral" id="cntPeds">0</span></button>
+    </div>
+    <div class="tab-panel active" id="panelYtyp">
+      <div class="panel-header">
+        <span class="panel-title">// result — data_file 'DLC_ITYP_REQUEST'</span>
+        <div class="panel-actions"><span id="countBadgeYtyp" style="font-family:'Share Tech Mono',monospace;font-size:11px;padding:3px 10px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:var(--accent);border-radius:2px;">0 files</span></div>
+      </div>
+      <pre id="ytypPre"></pre>
+      <button class="copy-btn" id="copyBtnYtyp" onclick="copyYtyp()"><span id="copyIconYtyp">⧉</span><span id="copyTextYtyp">Copy to Clipboard</span></button>
+    </div>
+    <div class="tab-panel" id="panelYdr">
+      <div class="panel-header">
+        <span class="panel-title">// props — grouped by resource folder</span>
+        <div class="panel-actions">
+          <button class="act-btn" onclick="copyYdr()">⧉ Copy</button>
+          <button class="act-btn danger" onclick="resetAll()">✕ Reset</button>
+        </div>
+      </div>
+      <div class="view-controls">
+        <div class="view-toggle">
+          <button id="ydrVComplete" class="active" onclick="setYdrView('complete')">Complete List</button>
+          <button id="ydrVSeparate" onclick="setYdrView('separate')">By Folder</button>
+        </div>
+        <div class="folder-selector" id="ydrFolderSel">
+          <span class="folder-label">Folder:</span>
+          <select id="ydrFolderSelect" onchange="updateYdrFolder()"><option value="">Select folder...</option></select>
+          <span class="folder-info" id="ydrFolderInfo"></span>
+        </div>
+      </div>
+      <textarea id="ydrTextarea" class="output-area ydr-focus" readonly placeholder=".ydr results will appear here..."></textarea>
+    </div>
+    <div class="tab-panel" id="panelNames">
+      <div class="panel-header" style="margin-bottom:20px;">
+        <span class="panel-title">// _hi.yft &amp; vehicles.meta → names list</span>
+        <div class="panel-actions"><button class="act-btn danger" onclick="resetAll()">✕ Reset</button></div>
+      </div>
+      <div class="view-controls">
+        <div class="view-toggle">
+          <button id="namesModeCols" class="active" onclick="setNamesMode('cols')">Columns</button>
+          <button id="namesModeFolders" onclick="setNamesMode('folders')">By Folder</button>
+        </div>
+      </div>
+      <div id="namesFolderWrap" style="display:none;">
+        <div class="view-controls">
+          <div class="view-toggle">
+            <button id="vehVComplete" class="active" onclick="setVehView('complete')">Complete List</button>
+            <button id="vehVSeparate" onclick="setVehView('separate')">By Folder</button>
+          </div>
+          <div class="folder-selector" id="vehFolderSel">
+            <span class="folder-label">Folder:</span>
+            <select id="vehFolderSelect" onchange="updateVehFolder()"><option value="">Select folder...</option></select>
+            <span class="folder-info" id="vehFolderInfo"></span>
+          </div>
+          <span id="vehTotalInfo" class="folder-info"></span>
+          <button class="act-btn" style="margin-left:auto;" onclick="copyVeh()">⧉ Copy</button>
+        </div>
+        <textarea id="vehTextarea" class="output-area names-focus" readonly placeholder="Results for vehicles grouped by folder..."></textarea>
+      </div>
+      <div class="names-grid" id="namesColsWrap">
+        <div class="names-col">
+          <div class="col-header">
+            <span class="col-title col-title-yft">YFT Files <span class="col-count cnt-yft" id="yftCount">0</span></span>
+            <div class="col-btns">
+              <button class="min-btn" id="minBtnYft" onclick="toggleMin('yft')">⊟</button>
+              <button class="icon-copy-sm" onclick="copyArea('yftArea','YFT list copied!')">⧉</button>
+            </div>
+          </div>
+          <div id="minBarYft" class="minimized-bar" style="display:none;" onclick="toggleMin('yft')">minimized — <span id="minCntYft">0</span> items</div>
+          <div class="ta-wrap" id="wrapYft"><textarea id="yftArea" class="output-area names-focus" readonly placeholder="Awaiting _hi.yft..."></textarea><div class="anim-border"></div></div>
+        </div>
+        <div class="names-col">
+          <div class="col-header">
+            <span class="col-title col-title-meta">Meta Names <span class="col-count cnt-meta" id="metaCount">0</span></span>
+            <div class="col-btns">
+              <button class="min-btn" id="minBtnMeta" onclick="toggleMin('meta')">⊟</button>
+              <button class="icon-copy-sm" onclick="copyArea('metaArea','Meta list copied!')">⧉</button>
+            </div>
+          </div>
+          <div id="minBarMeta" class="minimized-bar" style="display:none;" onclick="toggleMin('meta')">minimized — <span id="minCntMeta">0</span> items</div>
+          <div class="ta-wrap" id="wrapMeta"><textarea id="metaArea" class="output-area names-focus" readonly placeholder="Awaiting vehicles.meta..."></textarea><div class="anim-border"></div></div>
+        </div>
+        <div class="names-col">
+          <div class="col-header">
+            <span class="col-title col-title-final">Final List <span class="col-count cnt-final" id="finalCount">0</span></span>
+            <div class="col-btns">
+              <button class="min-btn" id="minBtnFinal" onclick="toggleMin('final')">⊟</button>
+              <button class="icon-copy-sm" onclick="copyArea('finalArea','Final list copied!')">⧉</button>
+            </div>
+          </div>
+          <div id="minBarFinal" class="minimized-bar" style="display:none;" onclick="toggleMin('final')">minimized — <span id="minCntFinal">0</span> items</div>
+          <div class="ta-wrap" id="wrapFinal"><textarea id="finalArea" class="output-area names-focus" readonly placeholder="Unique combined list..."></textarea><div class="anim-border"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" id="panelPeds">
+      <div class="panel-header" style="margin-bottom:20px;">
+        <span class="panel-title">// peds.meta → &lt;Name&gt; extraction</span>
+        <div class="panel-actions">
+          <span id="countBadgePeds" style="font-family:'Share Tech Mono',monospace;font-size:11px;padding:3px 10px;background:rgba(132,204,22,0.08);border:1px solid rgba(132,204,22,0.25);color:var(--lime);border-radius:2px;">0 peds</span>
+          <button class="act-btn danger" onclick="resetAll()">✕ Reset</button>
+        </div>
+      </div>
+      <div class="peds-grid">
+        <div>
+          <div class="col-header">
+            <span class="col-title col-title-p1">Format 1 — Simple List <span class="col-count cnt-p1" id="pedsCount1">0</span></span>
+            <div class="col-btns">
+              <button class="min-btn" id="minBtnP1" onclick="toggleMin('p1')">⊟</button>
+              <button class="icon-copy-sm" onclick="copyArea('pedsArea1','Format 1 copied!')">⧉</button>
+            </div>
+          </div>
+          <div class="col-header" style="margin-top:-4px;margin-bottom:10px;"><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px;">"name", → per line</span></div>
+          <div id="minBarP1" class="minimized-bar" style="display:none;" onclick="toggleMin('p1')">minimized — <span id="minCntP1">0</span> items</div>
+          <div class="ta-wrap anim-border-lime" id="wrapP1"><textarea id="pedsArea1" class="output-area peds-focus" readonly placeholder="Awaiting peds.meta..."></textarea><div class="anim-border"></div></div>
+          <button class="copy-btn" id="copyBtnP1" onclick="copyPeds1()"><span id="copyIconP1">⧉</span><span id="copyTextP1">Copy Format 1</span></button>
+        </div>
+        <div>
+          <div class="col-header">
+            <span class="col-title col-title-p2">Format 2 — Lua Table <span class="col-count cnt-p2" id="pedsCount2">0</span></span>
+            <div class="col-btns">
+              <button class="min-btn" id="minBtnP2" onclick="toggleMin('p2')">⊟</button>
+              <button class="icon-copy-sm" onclick="copyArea('pedsArea2','Format 2 copied!')">⧉</button>
+            </div>
+          </div>
+          <div class="col-header" style="margin-top:-4px;margin-bottom:10px;"><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px;">{ label = "...", model = "..." },</span></div>
+          <div id="minBarP2" class="minimized-bar" style="display:none;" onclick="toggleMin('p2')">minimized — <span id="minCntP2">0</span> items</div>
+          <div class="ta-wrap anim-border-lime" id="wrapP2"><pre id="pedsArea2" class="output-area peds-focus peds-pre" style="background:var(--deeper);"></pre><div class="anim-border"></div></div>
+          <button class="copy-btn" id="copyBtnP2" onclick="copyPeds2()"><span id="copyIconP2">⧉</span><span id="copyTextP2">Copy Format 2</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============================ MODEL LIST CONVERTER ============================ -->
+<div class="app app-conv" id="appConv">
+<div class="wrap">
+  <header>
+    <h1>MODEL<span>://</span>LIST_CONVERTER</h1>
+    <div class="sub">LIST &rarr; LUA ENTRIES &middot; VEHICLES / PROPS</div>
+  </header>
+  <div class="grid">
+    <div class="panel">
+      <h2>01 // INPUT</h2>
+      <textarea id="in" spellcheck="false" placeholder='"gg_batera",&#10;"gg_flipper",&#10;"gg_pontodigital",'></textarea>
+      <div class="hint">Accepts lines with quotes and commas, simple names separated by line/comma, or already converted entries (<code>model = "..."</code>). Lines <code>-- name</code> define the group of the following models (Vehicles and Props).</div>
+    </div>
+    <div class="panel">
+      <h2>02 // MODE &amp; DEFAULTS</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="vehicles" class="on">Vehicles</button>
+        <button data-mode="props">Props</button>
+      </div>
+      <div class="fields" style="margin-top:14px">
+        <div id="dBrandWrap">
+          <label class="f">Brand</label>
+          <input type="text" id="dBrand" value="VIP">
+        </div>
+        <div>
+          <label class="f">Group</label>
+          <input type="text" id="dGroup" list="groups" value="super">
+        </div>
+        <div>
+          <label class="f">Initial Label</label>
+          <select id="dLabel">
+            <option value="model">Same as model</option>
+            <option value="title">Title Case (no _)</option>
+            <option value="upper">UPPERCASE</option>
+            <option value="lower">lowercase</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="dDedupe" checked> Remove duplicates</label>
+        <label class="chk" id="dCommentWrap" title="Lines '-- name' define the group of the following models"><input type="checkbox" id="dComment" checked> Use comment (-- name) as group</label>
+      </div>
+      <div class="row">
+        <button id="btnConvert">Convert</button>
+        <button id="btnAppend" class="alt">Append to list</button>
+        <button id="btnClear" class="danger">Clear all</button>
+      </div>
+      <datalist id="groups"></datalist>
+    </div>
+    <div class="panel full">
+      <h2>03 // EDIT</h2>
+      <div class="row" style="margin-top:0"><span class="stat" id="stat"></span></div>
+      <div class="fields" style="margin-top:12px">
+        <div id="bBrandWrap">
+          <label class="f">Brand <label class="chk" style="margin-left:6px"><input type="checkbox" id="bBrandOn" checked> apply</label></label>
+          <input type="text" id="bBrand" value="VIP">
+        </div>
+        <div>
+          <label class="f">Group <label class="chk" style="margin-left:6px"><input type="checkbox" id="bGroupOn" checked> apply</label></label>
+          <input type="text" id="bGroup" list="groups" value="super">
+        </div>
+        <div>
+          <label class="f">Label</label>
+          <select id="bLabelMode">
+            <option value="keep">Keep</option>
+            <option value="model">Same as model</option>
+            <option value="title">Title Case (no _)</option>
+            <option value="upper">UPPERCASE</option>
+            <option value="lower">lowercase</option>
+            <option value="prefix">Add prefix</option>
+            <option value="suffix">Add suffix</option>
+            <option value="strip">Remove prefix (text below)</option>
+          </select>
+        </div>
+        <div>
+          <label class="f">Text (prefix/suffix)</label>
+          <input type="text" id="bText" placeholder="ex: gg_">
+        </div>
+      </div>
+      <div class="row">
+        <button id="btnApplySel" class="ok">Apply to selected</button>
+        <button id="btnApplyAll" class="alt">Apply to all</button>
+        <button id="btnSelAll">Select all</button>
+        <button id="btnSelNone">Clear selection</button>
+        <button id="btnDelSel" class="danger">Delete selected</button>
+      </div>
+      <div class="tablewrap" style="margin-top:12px">
+        <table>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty">No items. Paste the list and click Convert.</div>
+      </div>
+    </div>
+    <div class="panel full">
+      <h2>04 // OUTPUT</h2>
+      <textarea id="out" spellcheck="false" readonly></textarea>
+      <div class="row">
+        <button id="btnCopy" class="ok">Copy</button>
+        <button id="btnDown" class="alt">Download .lua</button>
+        <label class="chk"><input type="checkbox" id="oOnlySel"> Only selected</label>
+        <label class="chk"><input type="checkbox" id="oSort"> Sort A-Z</label>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="c-toast" id="toast"></div>
+</div>
+
+<script>
+/* ============================ SCANNER LOGIC ============================ */
+let allFiles = [], ytypLines = [], ydrGrouped = {}, ydrComplete = '', ydrView = 'complete', ydrFolder = '';
+let vehGrouped = {}, vehComplete = '', vehView = 'complete', vehFolder = '', namesMode = 'cols';
+let yftNames = [], metaNames = [], finalNames = [], pedNames = [], pedsSimple = '', pedsLuaRaw = '';
+let activeTab = 'ytyp', minState = { yft:false, meta:false, final:false, p1:false, p2:false };
+const ALL_TABS = ['ytyp','ydr','names','peds'];
+const folderInput = document.getElementById('folderInput');
+folderInput.addEventListener('change', function() {
+  const files = Array.from(this.files); if (!files.length) return;
+  allFiles = files;
+  const root = files[0].webkitRelativePath.split('/')[0];
+  const sp = document.getElementById('selectedPath');
+  sp.textContent = '📂 ' + root + ' — ' + files.length + ' file(s) read';
+  sp.classList.add('visible');
+  document.getElementById('scanBtn').disabled = false;
+  document.getElementById('clearBtn').disabled = false;
+  hideResults();
+});
+async function runScan() {
+  if (!allFiles.length) return;
+  document.getElementById('statusBar').classList.add('visible');
+  document.getElementById('statusText').textContent = 'Analyzing files...';
+  document.getElementById('scanBtn').disabled = true;
+  hideResults();
+  await new Promise(r => setTimeout(r, 120));
+  const ytypF = allFiles.filter(f => f.name.toLowerCase().endsWith('.ytyp'));
+  const ydrF  = allFiles.filter(f => f.name.toLowerCase().endsWith('.ydr'));
+  const yftF  = allFiles.filter(f => f.name.toLowerCase().endsWith('_hi.yft'));
+  const metaF = allFiles.filter(f => f.name === 'vehicles.meta');
+  const pedsF = allFiles.filter(f => f.name === 'peds.meta');
+  if (!ytypF.length && !ydrF.length && !yftF.length && !metaF.length && !pedsF.length) {
+    document.getElementById('statusBar').classList.remove('visible');
+    document.getElementById('noResults').classList.add('visible');
+    document.getElementById('scanBtn').disabled = false;
+    return;
+  }
+  processYtyp(ytypF);
+  processYdr(ydrF);
+  await processNames(yftF, metaF);
+  await processPeds(pedsF);
+  renderAll();
+  document.getElementById('statusBar').classList.remove('visible');
+  document.getElementById('scanBtn').disabled = false;
+  const total = ytypF.length + ydrF.length + yftF.length + metaF.length + pedsF.length;
+  showToast('Scan complete — ' + total + ' file(s).', 'success');
+}
+function processYtyp(files) {
+  ytypLines = files.map(f => {
+    const rel = f.webkitRelativePath;
+    const withoutRoot = rel.substring(rel.indexOf('/') + 1);
+    return `data_file 'DLC_ITYP_REQUEST' '${withoutRoot.replace(/\\/g,'/')}'`;
+  }).sort();
+}
+function processYdr(files) {
+  const results = []; const seen = new Set();
+  files.forEach(f => {
+    const fp = f.webkitRelativePath;
+    if (seen.has(fp)) return; seen.add(fp);
+    const parts = fp.split('/');
+    const name = f.name.replace('.ydr','');
+    let folder;
+    if (parts.length >= 3) {
+      folder = parts[parts.length-2] === 'stream'
+        ? (parts.length === 3 ? parts[0] : parts[parts.length-3])
+        : parts[parts.length-2];
+    } else if (parts.length === 2) { folder = parts[0]; }
+    else { folder = 'root'; }
+    results.push({ name, folder });
+  });
+  ydrGrouped = results.reduce((acc,f) => {
+    if (!acc[f.folder]) acc[f.folder] = [];
+    acc[f.folder].push(f.name); return acc;
+  }, {});
+  Object.keys(ydrGrouped).forEach(k => ydrGrouped[k].sort());
+  let out = '';
+  Object.keys(ydrGrouped).sort().forEach(folder => {
+    out += `-- ${folder}\n`;
+    ydrGrouped[folder].forEach(n => { out += `"${n}",\n`; });
+    out += '\n';
+  });
+  ydrComplete = out.trim();
+  const sel = document.getElementById('ydrFolderSelect');
+  sel.innerHTML = '<option value="">Select folder...</option>';
+  Object.keys(ydrGrouped).sort().forEach(folder => {
+    const opt = document.createElement('option');
+    opt.value = opt.textContent = folder;
+    sel.appendChild(opt);
+  });
+}
+function getVehFolder(fp) {
+  const parts = fp.split('/');
+  const dirs = parts.slice(0, -1);
+  if (!dirs.length) return 'root';
+  const i = dirs.findIndex(d => ['stream','data'].includes(d.toLowerCase()));
+  if (i > 0) return dirs[i-1];
+  if (i === 0) return dirs[0];
+  return dirs[dirs.length-1];
+}
+async function processNames(yftFiles, metaFiles) {
+  const nameFolder = {};
+  yftNames = [];
+  yftFiles.forEach(f => {
+    const n = f.name.replace(/_hi\.yft$/i,'');
+    yftNames.push(n);
+    if (!(n in nameFolder)) nameFolder[n] = getVehFolder(f.webkitRelativePath);
+  });
+  yftNames.sort();
+  metaNames = [];
+  for (const file of metaFiles) {
+    try {
+      const text = await file.text();
+      const folder = getVehFolder(file.webkitRelativePath);
+      const matches = text.match(/<modelName>([^<]+)<\/modelName>/g);
+      if (matches) matches.forEach(m => {
+        const n = m.replace(/<modelName>|<\/modelName>/g,'').trim();
+        metaNames.push(n);
+        if (!(n in nameFolder)) nameFolder[n] = folder;
+      });
+    } catch(e) {}
+  }
+  metaNames.sort();
+  finalNames = Array.from(new Set([...yftNames,...metaNames])).sort();
+  vehGrouped = {};
+  finalNames.forEach(n => {
+    const folder = nameFolder[n] || 'root';
+    (vehGrouped[folder] = vehGrouped[folder] || []).push(n);
+  });
+  Object.keys(vehGrouped).forEach(k => vehGrouped[k].sort());
+  vehComplete = Object.keys(vehGrouped).sort().map(folder =>
+    `-- ${folder}\n` + vehGrouped[folder].map(n => `"${n}",`).join('\n')
+  ).join('\n\n');
+  const sel = document.getElementById('vehFolderSelect');
+  sel.innerHTML = '<option value="">Select folder...</option>';
+  Object.keys(vehGrouped).sort().forEach(folder => {
+    const opt = document.createElement('option');
+    opt.value = opt.textContent = folder;
+    sel.appendChild(opt);
+  });
+}
+async function processPeds(pedsFiles) {
+  pedNames = [];
+  for (const file of pedsFiles) {
+    try {
+      const text = await file.text();
+      const matches = text.match(/<Name>([^<]+)<\/Name>/gi);
+      if (matches) {
+        matches.forEach(m => {
+          const val = m.replace(/<Name>|<\/Name>/gi, '').trim();
+          if (val) pedNames.push(val);
+        });
+      }
+    } catch(e) {}
+  }
+  pedNames = Array.from(new Set(pedNames)).sort();
+  pedsSimple = pedNames.map(n => `"${n}",`).join('\n');
+  pedsLuaRaw = pedNames.map(n => {
+    const label = n.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+    return `    {\n        label = "${label}",\n        model = "${n}"\n    },`;
+  }).join('\n');
+}
+function toLabel(n) { return n.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase()); }
+function buildPedsHtml() {
+  if (!pedNames.length) return '-- No ped found.';
+  return pedNames.map(n => {
+    const label = toLabel(n);
+    return `<span class="hl-brace">    {</span>\n        <span class="hl-key">label</span><span class="hl-eq"> = </span><span class="hl-lbl">"${label}"</span>,\n        <span class="hl-key">model</span><span class="hl-eq"> = </span><span class="hl-mdl">"${n}"</span>\n<span class="hl-brace">    },</span>`;
+  }).join('\n');
+}
+function fmt(arr) { return arr.map(n => `"${n}",`).join('\n'); }
+function renderAll() {
+  const ydrTotal = Object.values(ydrGrouped).reduce((s,a)=>s+a.length,0);
+  document.getElementById('statYtyp').textContent = ytypLines.length;
+  document.getElementById('statYdr').textContent = ydrTotal;
+  document.getElementById('statHiyft').textContent = yftNames.length;
+  document.getElementById('statMeta').textContent = metaNames.length;
+  document.getElementById('statFinal').textContent = finalNames.length;
+  document.getElementById('statPeds').textContent = pedNames.length;
+  document.getElementById('cntYtyp').textContent = ytypLines.length;
+  document.getElementById('cntYdr').textContent = ydrTotal;
+  document.getElementById('cntNames').textContent = finalNames.length;
+  document.getElementById('cntPeds').textContent = pedNames.length;
+  document.getElementById('countBadgeYtyp').textContent = ytypLines.length + ' file' + (ytypLines.length!==1?'s':'');
+  const ytypHtml = ytypLines.map(line => line.replace(/^(data_file)( 'DLC_ITYP_REQUEST')( '.+')$/, '<span class="hl-kw">$1</span><span class="hl-a1">$2</span><span class="hl-a2">$3</span>')).join('\n');
+  document.getElementById('ytypPre').innerHTML = ytypHtml || '-- No .ytyp file found.';
+  document.getElementById('ydrTextarea').value = ydrComplete || '-- No .ydr file found.';
+  document.getElementById('yftArea').value = fmt(yftNames) || '-- No _hi.yft found.';
+  document.getElementById('metaArea').value = fmt(metaNames) || '-- No vehicles.meta found.';
+  document.getElementById('finalArea').value = fmt(finalNames) || '-- Empty list.';
+  document.getElementById('yftCount').textContent = yftNames.length;
+  document.getElementById('metaCount').textContent = metaNames.length;
+  document.getElementById('finalCount').textContent = finalNames.length;
+  document.getElementById('minCntYft').textContent = yftNames.length;
+  document.getElementById('minCntMeta').textContent = metaNames.length;
+  document.getElementById('minCntFinal').textContent = finalNames.length;
+  setNamesMode(namesMode);
+  document.getElementById('vehTotalInfo').textContent = finalNames.length + ' vehicles · ' + Object.keys(vehGrouped).length + ' folders';
+  document.getElementById('countBadgePeds').textContent = pedNames.length + ' ped' + (pedNames.length!==1?'s':'');
+  document.getElementById('pedsCount1').textContent = pedNames.length;
+  document.getElementById('pedsCount2').textContent = pedNames.length;
+  document.getElementById('minCntP1').textContent = pedNames.length;
+  document.getElementById('minCntP2').textContent = pedNames.length;
+  document.getElementById('pedsArea1').value = pedsSimple || '-- No peds.meta found.';
+  document.getElementById('pedsArea2').innerHTML = buildPedsHtml();
+  document.getElementById('resultsSection').classList.add('visible');
+}
+function switchTab(tab) {
+  activeTab = tab;
+  ALL_TABS.forEach(t => {
+    document.getElementById('panel'+cap(t)).classList.toggle('active', t===tab);
+    const el = document.getElementById('tab'+cap(t));
+    el.className = 'ext-tab' + (t===tab ? ' active-'+t : '');
+    document.getElementById('cnt'+cap(t)).className = 'tab-count' + (t===tab ? '' : ' neutral');
+  });
+}
+function cap(s) { return s.charAt(0).toUpperCase()+s.slice(1); }
+function setYdrView(mode) {
+  ydrView = mode;
+  document.getElementById('ydrVComplete').classList.toggle('active', mode==='complete');
+  document.getElementById('ydrVSeparate').classList.toggle('active', mode==='separate');
+  const fs = document.getElementById('ydrFolderSel');
+  if (mode==='complete') {
+    fs.classList.remove('visible');
+    document.getElementById('ydrTextarea').value = ydrComplete;
+  } else {
+    fs.classList.add('visible');
+    document.getElementById('ydrFolderSelect').value = '';
+    document.getElementById('ydrFolderInfo').textContent = '';
+    document.getElementById('ydrTextarea').value = 'Select a folder to see its list...';
+  }
+}
+function updateYdrFolder() {
+  const folder = document.getElementById('ydrFolderSelect').value;
+  ydrFolder = folder;
+  if (!folder) {
+    document.getElementById('ydrTextarea').value = 'Select a folder...';
+    document.getElementById('ydrFolderInfo').textContent = '';
+    return;
+  }
+  const items = ydrGrouped[folder]||[];
+  document.getElementById('ydrTextarea').value = `-- ${folder}\n` + items.map(n=>`"${n}",`).join('\n');
+  document.getElementById('ydrFolderInfo').textContent = `(${items.length} files)`;
+}
+function setNamesMode(mode) {
+  namesMode = mode;
+  document.getElementById('namesModeCols').classList.toggle('active', mode==='cols');
+  document.getElementById('namesModeFolders').classList.toggle('active', mode==='folders');
+  document.getElementById('namesColsWrap').style.display = mode==='cols' ? '' : 'none';
+  document.getElementById('namesFolderWrap').style.display = mode==='folders' ? '' : 'none';
+  if (mode==='folders') setVehView(vehView);
+}
+function setVehView(mode) {
+  vehView = mode;
+  document.getElementById('vehVComplete').classList.toggle('active', mode==='complete');
+  document.getElementById('vehVSeparate').classList.toggle('active', mode==='separate');
+  const fs = document.getElementById('vehFolderSel');
+  const ta = document.getElementById('vehTextarea');
+  if (mode==='complete') {
+    fs.classList.remove('visible');
+    ta.value = vehComplete || '-- No vehicle found.';
+  } else {
+    fs.classList.add('visible');
+    updateVehFolder();
+  }
+}
+function updateVehFolder() {
+  const folder = document.getElementById('vehFolderSelect').value;
+  vehFolder = folder;
+  const ta = document.getElementById('vehTextarea');
+  const info = document.getElementById('vehFolderInfo');
+  if (!folder) {
+    ta.value = 'Select a folder to see its list...';
+    info.textContent = '';
+    return;
+  }
+  const items = vehGrouped[folder] || [];
+  ta.value = `-- ${folder}\n` + items.map(n => `"${n}",`).join('\n');
+  info.textContent = `(${items.length} vehicles)`;
+}
+/* Cópia robusta: tenta execCommand (síncrono, dentro do clique) e depois a Clipboard API.
+   Funciona também em pré-visualizações/iframes onde navigator.clipboard está bloqueado. */
+function copyText(text, onOk) {
+  let ok = false;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  if (ok) { onOk(); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onOk).catch(() => showToast('Copy failed.', 'error'));
+  } else {
+    showToast('Copy failed.', 'error');
+  }
+}
+function copyVeh() {
+  let text = '';
+  const folder = document.getElementById('vehFolderSelect').value;
+  if (vehView === 'complete') text = vehComplete;
+  else if (folder && vehGrouped[folder]) text = `-- ${folder}\n` + vehGrouped[folder].map(n => `"${n}",`).join('\n');
+  if (!text.trim()) { showToast('Select a folder first.', 'error'); return; }
+  copyText(text, () => showToast('Copied!', 'success'));
+}
+function toggleMin(col) {
+  minState[col] = !minState[col];
+  const wrapId = col==='p1'?'wrapP1':col==='p2'?'wrapP2':'wrap'+cap(col);
+  const barId = col==='p1'?'minBarP1':col==='p2'?'minBarP2':'minBar'+cap(col);
+  const btnId = col==='p1'?'minBtnP1':col==='p2'?'minBtnP2':'minBtn'+cap(col);
+  document.getElementById(wrapId).style.display = minState[col] ? 'none' : '';
+  document.getElementById(barId).style.display = minState[col] ? '' : 'none';
+  document.getElementById(btnId).textContent = minState[col] ? '⊞' : '⊟';
+}
+function copyYtyp() {
+  const text = ytypLines.join('\n');
+  if (!text) { showToast('Nothing to copy.','error'); return; }
+  copyText(text, () => flashCopyBtn('copyBtnYtyp','copyIconYtyp','copyTextYtyp','Copied!','⧉','Copy to Clipboard'));
+}
+function copyYdr() {
+  let text = '';
+  const folder = document.getElementById('ydrFolderSelect').value;
+  if (ydrView === 'complete') text = ydrComplete;
+  else if (folder && ydrGrouped[folder]) text = `-- ${folder}\n` + ydrGrouped[folder].map(n => `"${n}",`).join('\n');
+  if (!text.trim()) { showToast('Select a folder first.', 'error'); return; }
+  copyText(text, () => showToast('Copied!', 'success'));
+}
+function copyArea(id, msg) {
+  const el = document.getElementById(id);
+  const text = el.tagName === 'TEXTAREA' ? el.value : el.textContent;
+  if (!text.trim()) { showToast('Nothing to copy.','error'); return; }
+  copyText(text, () => showToast(msg, 'success'));
+}
+function copyPeds1() {
+  if (!pedsSimple.trim()) { showToast('Nothing to copy.','error'); return; }
+  copyText(pedsSimple, () => flashCopyBtn('copyBtnP1','copyIconP1','copyTextP1','Copied!','⧉','Copy Format 1'));
+}
+function copyPeds2() {
+  if (!pedsLuaRaw.trim()) { showToast('Nothing to copy.','error'); return; }
+  copyText(pedsLuaRaw, () => flashCopyBtn('copyBtnP2','copyIconP2','copyTextP2','Copied!','⧉','Copy Format 2'));
+}
+function flashCopyBtn(btnId, iconId, textId, onMsg, offIcon, offMsg) {
+  const btn = document.getElementById(btnId);
+  document.getElementById(iconId).textContent = '✓';
+  document.getElementById(textId).textContent = onMsg;
+  btn.classList.add('copied');
+  setTimeout(() => {
+    document.getElementById(iconId).textContent = offIcon;
+    document.getElementById(textId).textContent = offMsg;
+    btn.classList.remove('copied');
+  }, 2000);
+}
+function resetAll() {
+  allFiles=[]; ytypLines=[]; ydrGrouped={}; ydrComplete='';
+  ydrView='complete'; ydrFolder=''; vehGrouped={}; vehComplete=''; vehView='complete'; vehFolder=''; namesMode='cols'; yftNames=[]; metaNames=[]; finalNames=[];
+  pedNames=[]; pedsSimple=''; pedsLuaRaw='';
+  minState={yft:false,meta:false,final:false,p1:false,p2:false}; activeTab='ytyp';
+  folderInput.value='';
+  const sp = document.getElementById('selectedPath');
+  sp.textContent=''; sp.classList.remove('visible');
+  document.getElementById('scanBtn').disabled=true;
+  document.getElementById('clearBtn').disabled=false;
+  hideResults();
+  document.getElementById('statusBar').classList.remove('visible');
+  ['yft','meta','final'].forEach(col=>{
+    document.getElementById('wrap'+cap(col)).style.display='';
+    document.getElementById('minBar'+cap(col)).style.display='none';
+    document.getElementById('minBtn'+cap(col)).textContent='⊟';
+  });
+  ['p1','p2'].forEach(col=>{
+    const wId = col==='p1'?'wrapP1':'wrapP2';
+    const bId = col==='p1'?'minBarP1':'minBarP2';
+    const nId = col==='p1'?'minBtnP1':'minBtnP2';
+    document.getElementById(wId).style.display='';
+    document.getElementById(bId).style.display='none';
+    document.getElementById(nId).textContent='⊟';
+  });
+  document.getElementById('vehTextarea').value='';
+  document.getElementById('vehFolderSelect').innerHTML='<option value="">Select folder...</option>';
+  setVehView('complete'); setNamesMode('cols');
+  switchTab('ytyp');
+  showToast('Reset performed.','success');
+}
+function hideResults() {
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('noResults').classList.remove('visible');
+  document.getElementById('ytypPre').innerHTML='';
+}
+function showToast(msg, type='info') {
+  const ex = document.querySelector('.toast');
+  if (ex) ex.remove();
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.classList.add('show'),80);
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),300); },2800);
+}
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>e.preventDefault());
+</script>
+
+<script>
+/* ============================ CONVERTER LOGIC ============================ */
+const $ = s => document.querySelector(s);
+const GV = ['compacts','sedans','suvs','coupes','muscle','sportsclassics','sports','super','motorcycles','offroad','industrial','utility','vans','cycles','boats','helicopters','planes','service','emergency','military','commercial','openwheel'];
+const GP = ['storage','furniture','decoration','electronics','kitchen','outdoor','construction','vehicles','weapons','clothing','food','misc'];
+const state = { mode: 'vehicles', items: [], sel: new Set(), uid: 0 };
+const defaults = { brand: 'VIP', gv: 'super', gp: 'storage' };
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function luaDq(s) { return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"'); }
+function luaSq(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); }
+function titleCase(s) { return s.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase()); }
+function makeLabel(model, mode) { if (mode === 'title') return titleCase(model); if (mode === 'upper') return model.toUpperCase(); if (mode === 'lower') return model.toLowerCase(); return model; }
+function groupKey() { return state.mode === 'vehicles' ? 'gv' : 'gp'; }
+function parseEntries(text, useComment) {
+  const out = []; let group = null;
+  const lines = text.split(/\r?\n/);
+  const hasModelEq = /model\s*=/.test(text);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^--/.test(line)) {
+      if (useComment) { const g = line.replace(/^--+\s*/, '').trim(); if (g) group = g; }
+      continue;
+    }
+    let found = [];
+    if (hasModelEq) {
+      for (const m of line.matchAll(/model\s*=\s*["']([^"']+)["']/g)) found.push(m[1]);
+    } else if (/["'`]/.test(line)) {
+      for (const m of line.matchAll(/["'`]([^"'`\n]+)["'`]/g)) found.push(m[1]);
+    } else {
+      found = line.split(/[\s,;{}\[\]]+/);
+    }
+    for (const f of found) { const model = f.trim(); if (model) out.push({ model, group }); }
+  }
+  return out;
+}
+function convert(replace) {
+  const useComment = $('#dComment').checked;
+  let entries = parseEntries($('#in').value, useComment);
+  if (!entries.length) { toast('Empty list'); return; }
+  if (replace) { state.items = []; state.sel.clear(); }
+  if ($('#dDedupe').checked) {
+    const have = new Set(state.items.map(i => i.model));
+    entries = entries.filter(e => !have.has(e.model) && have.add(e.model));
+  }
+  const lm = $('#dLabel').value;
+  defaults.brand = $('#dBrand').value;
+  defaults[groupKey()] = $('#dGroup').value;
+  for (const e of entries) {
+    state.items.push({
+      id: ++state.uid, model: e.model, label: makeLabel(e.model, lm),
+      brand: defaults.brand,
+      gv: (useComment && e.group) ? e.group : defaults.gv,
+      gp: (useComment && e.group) ? e.group : defaults.gp
+    });
+  }
+  render(); toast(entries.length + ' items added');
+}
+function render() {
+  const veh = state.mode === 'vehicles';
+  const gk = groupKey();
+  const allOn = state.items.length && state.items.every(i => state.sel.has(i.id));
+  $('#thead').innerHTML = '<tr><th class="c"><input type="checkbox" id="ckAll"' + (allOn ? ' checked' : '') + '></th><th>#</th><th>MODEL</th><th>LABEL</th>' + (veh ? '<th>BRAND</th>' : '') + '<th>GROUP</th><th></th></tr>';
+  $('#tbody').innerHTML = state.items.map((it, idx) =>
+    '<tr data-id="' + it.id + '"' + (state.sel.has(it.id) ? ' class="sel"' : '') + '>' +
+    '<td class="c"><input type="checkbox" class="ck"' + (state.sel.has(it.id) ? ' checked' : '') + '></td>' +
+    '<td class="n">' + (idx + 1) + '</td>' +
+    '<td><input type="text" data-f="model" value="' + esc(it.model) + '"></td>' +
+    '<td><input type="text" data-f="label" value="' + esc(it.label) + '"></td>' +
+    (veh ? '<td><input type="text" data-f="brand" value="' + esc(it.brand) + '"></td>' : '') +
+    '<td><input type="text" data-f="' + gk + '" list="groups" value="' + esc(it[gk]) + '"></td>' +
+    '<td><button class="x danger" data-del="1">&times;</button></td></tr>'
+  ).join('');
+  $('#empty').style.display = state.items.length ? 'none' : 'block';
+  $('#dBrandWrap').style.display = veh ? '' : 'none';
+  $('#bBrandWrap').style.display = veh ? '' : 'none';
+  $('#groups').innerHTML = (veh ? GV : GP).map(g => '<option value="' + g + '">').join('');
+  updateStat(); generate();
+}
+function updateStat() { $('#stat').innerHTML = 'Items: <b>' + state.items.length + '</b> &nbsp;|&nbsp; Selected: <b>' + state.sel.size + '</b>'; }
+function line(it) {
+  const m = luaDq(it.model), l = luaDq(it.label);
+  if (state.mode === 'vehicles') {
+    return '        { model = "' + m + '", label = "' + l + "\", brand = '" + luaSq(it.brand) + "', group = '" + luaSq(it.gv) + "'  },";
+  }
+  return '        { model = "' + m + '", label = "' + l + "\", group = '" + luaSq(it.gp) + "' },";
+}
+function generate() {
+  let list = state.items.slice();
+  if ($('#oOnlySel').checked) list = list.filter(i => state.sel.has(i.id));
+  if ($('#oSort').checked) list.sort((a, b) => a.model.localeCompare(b.model));
+  $('#out').value = list.map(line).join('\n');
+}
+function applyBulk(scope) {
+  const targets = scope === 'all' ? state.items : state.items.filter(i => state.sel.has(i.id));
+  if (!targets.length) { toast('No items selected'); return; }
+  const veh = state.mode === 'vehicles';
+  const gk = groupKey();
+  const doBrand = veh && $('#bBrandOn').checked;
+  const doGroup = $('#bGroupOn').checked;
+  const lm = $('#bLabelMode').value;
+  const txt = $('#bText').value;
+  for (const it of targets) {
+    if (doBrand) it.brand = $('#bBrand').value;
+    if (doGroup) it[gk] = $('#bGroup').value;
+    if (lm === 'model' || lm === 'title' || lm === 'upper' || lm === 'lower') it.label = makeLabel(it.model, lm);
+    else if (lm === 'prefix') it.label = txt + it.label;
+    else if (lm === 'suffix') it.label = it.label + txt;
+    else if (lm === 'strip' && txt && it.label.startsWith(txt)) it.label = it.label.slice(txt.length);
+  }
+  render(); toast('Applied to ' + targets.length + ' items');
+}
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  $('#dGroup').value = defaults[groupKey()];
+  $('#bGroup').value = defaults[groupKey()];
+  render();
+}
+$('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
+$('#dBrand').addEventListener('input', e => { defaults.brand = e.target.value; $('#bBrand').value = e.target.value; });
+$('#dGroup').addEventListener('input', e => { defaults[groupKey()] = e.target.value; $('#bGroup').value = e.target.value; });
+$('#btnConvert').addEventListener('click', () => convert(true));
+$('#btnAppend').addEventListener('click', () => convert(false));
+$('#btnClear').addEventListener('click', () => { state.items = []; state.sel.clear(); $('#in').value = ''; render(); });
+$('#btnApplySel').addEventListener('click', () => applyBulk('sel'));
+$('#btnApplyAll').addEventListener('click', () => applyBulk('all'));
+$('#btnSelAll').addEventListener('click', () => { state.items.forEach(i => state.sel.add(i.id)); render(); });
+$('#btnSelNone').addEventListener('click', () => { state.sel.clear(); render(); });
+$('#btnDelSel').addEventListener('click', () => {
+  if (!state.sel.size) { toast('No items selected'); return; }
+  const n = state.sel.size;
+  state.items = state.items.filter(i => !state.sel.has(i.id));
+  state.sel.clear(); render(); toast(n + ' items deleted');
+});
+$('#oOnlySel').addEventListener('change', generate);
+$('#oSort').addEventListener('change', generate);
+$('#thead').addEventListener('change', e => {
+  if (e.target.id !== 'ckAll') return;
+  if (e.target.checked) state.items.forEach(i => state.sel.add(i.id));
+  else state.sel.clear();
+  render();
+});
+let lastIdx = -1;
+$('#tbody').addEventListener('click', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const id = +tr.dataset.id;
+  if (e.target.dataset.del) { state.items = state.items.filter(i => i.id !== id); state.sel.delete(id); render(); return; }
+  if (e.target.classList.contains('ck')) {
+    const idx = state.items.findIndex(i => i.id === id);
+    if (e.shiftKey && lastIdx > -1) {
+      const [a, b] = [Math.min(lastIdx, idx), Math.max(lastIdx, idx)];
+      for (let k = a; k <= b; k++) state.sel.add(state.items[k].id);
+    } else if (e.target.checked) state.sel.add(id);
+    else state.sel.delete(id);
+    lastIdx = idx; render();
+  }
+});
+$('#tbody').addEventListener('input', e => {
+  const f = e.target.dataset.f;
+  const tr = e.target.closest('tr'); if (!f || !tr) return;
+  const it = state.items.find(i => i.id === +tr.dataset.id);
+  if (it) { it[f] = e.target.value; generate(); }
+});
+$('#btnCopy').addEventListener('click', async () => {
+  const v = $('#out').value; if (!v) { toast('Nothing to copy'); return; }
+  try { await navigator.clipboard.writeText(v); } catch (err) { $('#out').select(); document.execCommand('copy'); }
+  toast('Copied');
+});
+$('#btnDown').addEventListener('click', () => {
+  const v = $('#out').value; if (!v) { toast('Nothing to download'); return; }
+  const blob = new Blob([v + '\n'], { type: 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = state.mode + '.lua'; a.click(); URL.revokeObjectURL(a.href);
+});
+setMode('vehicles');
+</script>
+
+<script>
+/* ============================ NAVEGAÇÃO ============================ */
+function showApp(name) {
+  const scan = name === 'scan';
+  document.getElementById('appScan').classList.toggle('active', scan);
+  document.getElementById('appConv').classList.toggle('active', !scan);
+  document.getElementById('navScan').classList.toggle('active', scan);
+  document.getElementById('navConv').classList.toggle('active', !scan);
+}
+</script>
+</body>
+</html>
