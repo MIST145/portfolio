@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIST — Pack Merger</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --p:#4299e1;--s:#00d4ff;--a:#ff00ff;
+  --ok:#00ff88;--warn:#ffb800;--err:#ff0066;
+  --ytyp:#00e5ff;--ydr:#ff6b35;
+  --rel:#00e5ff;--awc:#ff6b35;--dat:#a855f7;
+  --bg0:#0a0e17;--bg1:#1a1f2c;--bg2:#2a2f3c;
+  --t0:#fff;--t1:#b8c5d6;--t2:#7a8ba1;
+  --border:rgba(66,153,225,.3);--glow:rgba(66,153,225,.18);
+}
+body{font-family:'Orbitron',monospace;background:radial-gradient(ellipse at center,var(--bg0) 0%,var(--bg1) 55%,var(--bg2) 100%);color:var(--t0);min-height:100vh;padding:24px;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.018) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:-1}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background-image:radial-gradient(2px 2px at 20px 30px,var(--p),transparent),radial-gradient(2px 2px at 40px 70px,var(--s),transparent),radial-gradient(1px 1px at 90px 40px,var(--a),transparent),radial-gradient(1px 1px at 130px 80px,var(--p),transparent);background-repeat:repeat;background-size:200px 100px;animation:pFloat 20s linear infinite;opacity:.25;z-index:-1}
+@keyframes pFloat{0%{transform:translateY(0)}100%{transform:translateY(-100px)}}
+.wrap{max-width:1020px;margin:0 auto}
+
+/* VIEWS */
+.view{display:none}
+.view.active{display:block}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:36px;position:relative}
+.header::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:320px;height:320px;background:radial-gradient(circle,var(--p) 0%,transparent 70%);opacity:.08;animation:hPulse 3s ease-in-out infinite;pointer-events:none}
+@keyframes hPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.08}50%{transform:translate(-50%,-50%) scale(1.15);opacity:.15}}
+.header h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;background:linear-gradient(45deg,var(--p),var(--s),var(--a));background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gShift 4s ease-in-out infinite;position:relative;z-index:2}
+@keyframes gShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.header h1 span{font-size:.45em;display:block;letter-spacing:.3em;color:var(--t2);-webkit-text-fill-color:var(--t2);margin-top:4px;animation:none}
+.header p{color:var(--t2);font-size:.78em;margin-top:10px;letter-spacing:.08em;position:relative;z-index:2}
+
+/* HOME CARDS */
+.home-cards{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:820px;margin:0 auto}
+@media(max-width:680px){.home-cards{grid-template-columns:1fr}}
+.home-card{background:rgba(26,31,44,.85);border:2px solid var(--border);border-radius:18px;padding:38px 28px;text-align:center;cursor:pointer;transition:all .3s cubic-bezier(.175,.885,.32,1.275);backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 40px var(--glow);position:relative;overflow:hidden}
+.home-card::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(66,153,225,.1),transparent);transition:left .6s ease}
+.home-card:hover::before{left:100%}
+.home-card:hover{transform:translateY(-6px);border-color:var(--p);box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 60px var(--glow)}
+.home-icon{font-size:3.5em;margin-bottom:16px;filter:drop-shadow(0 0 20px var(--p))}
+.home-card h3{color:var(--p);font-size:1.1em;margin-bottom:12px;letter-spacing:.05em;text-shadow:0 0 14px var(--p)}
+.home-card p{color:var(--t2);font-size:.76em;line-height:1.6}
+
+/* TOOL HEADER (with back btn) */
+.tool-header{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.back-btn{padding:10px 18px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;color:var(--t1);font-family:'Orbitron',monospace;font-size:.75em;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:all .2s;white-space:nowrap}
+.back-btn:hover{border-color:var(--p);color:var(--p);background:rgba(66,153,225,.1);transform:translateX(-3px)}
+.tool-header h1{font-size:clamp(1.4rem,3.5vw,2.2rem);font-weight:900;background:linear-gradient(45deg,var(--p),var(--s));background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gShift 4s ease-in-out infinite;flex:1;text-align:center;padding-right:80px}
+@media(max-width:680px){.tool-header h1{padding-right:0;text-align:left;font-size:1.2rem}}
+
+/* MODE TABS */
+.mode-tabs{display:flex;margin-bottom:22px;background:rgba(26,31,44,.85);border:2px solid var(--border);border-radius:14px;overflow:hidden;padding:4px;backdrop-filter:blur(20px)}
+.mode-tab{flex:1;padding:14px 20px;background:transparent;border:none;color:var(--t2);font-family:'Orbitron',monospace;font-size:.82em;font-weight:700;letter-spacing:.05em;cursor:pointer;border-radius:10px;transition:all .25s}
+.mode-tab:hover{color:var(--t1);background:rgba(66,153,225,.08)}
+.mode-tab.active{background:linear-gradient(135deg,var(--p),var(--s));color:#fff;box-shadow:0 0 20px rgba(66,153,225,.4);text-shadow:0 0 8px rgba(255,255,255,.3)}
+
+/* CARD */
+.card{background:rgba(26,31,44,.85);border:2px solid var(--border);border-radius:18px;padding:28px;margin-bottom:22px;backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 40px var(--glow),inset 0 1px 0 rgba(255,255,255,.07);position:relative;overflow:hidden;transition:all .35s cubic-bezier(.175,.885,.32,1.275)}
+.card::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(66,153,225,.07),transparent);transition:left .6s ease}
+.card:hover::before{left:100%}
+.card.hidden{display:none}
+.card h2{color:var(--p);margin-bottom:20px;display:flex;align-items:center;gap:12px;font-size:1.25em;text-shadow:0 0 18px var(--p)}
+.card h2::before{content:'';width:4px;height:26px;background:linear-gradient(180deg,var(--p),var(--s));border-radius:2px;animation:gPulse 2s ease-in-out infinite;flex-shrink:0}
+@keyframes gPulse{0%,100%{box-shadow:0 0 8px var(--p)}50%{box-shadow:0 0 22px var(--p),0 0 32px var(--p)}}
+
+.step-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:linear-gradient(135deg,var(--p),var(--s));border-radius:50%;font-size:.75em;font-weight:900;flex-shrink:0}
+
+.pick-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;background:linear-gradient(135deg,rgba(66,153,225,.15),rgba(0,212,255,.1));border:2px solid var(--p);border-radius:12px;color:var(--p);font-family:'Orbitron',monospace;font-size:.82em;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:all .25s;text-shadow:0 0 12px var(--p)}
+.pick-btn:hover{background:linear-gradient(135deg,rgba(66,153,225,.3),rgba(0,212,255,.2));box-shadow:0 0 28px var(--glow),0 0 8px var(--p);transform:translateY(-2px)}
+.pick-btn svg{width:18px;height:18px}
+
+.scan-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;background:linear-gradient(135deg,var(--p),var(--s));border:none;border-radius:12px;color:#fff;font-family:'Orbitron',monospace;font-size:.82em;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:all .25s;box-shadow:0 0 20px rgba(66,153,225,.4)}
+.scan-btn:hover:not(:disabled){box-shadow:0 0 36px rgba(66,153,225,.7);transform:translateY(-2px)}
+.scan-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+.btn-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+
+.selected-path{margin-top:14px;padding:10px 14px;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.2);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.75em;color:var(--s);word-break:break-all;display:none}
+
+.stats-bar{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.stat{display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(0,0,0,.25);border-radius:10px;font-size:.76em;font-weight:700;letter-spacing:.04em}
+.stat-ok{color:var(--ok);border:1px solid rgba(0,255,136,.25)}
+.stat-ytyp{color:var(--ytyp);border:1px solid rgba(0,229,255,.25)}
+.stat-ydr{color:var(--ydr);border:1px solid rgba(255,107,53,.25)}
+.stat-rel{color:var(--rel);border:1px solid rgba(0,229,255,.25)}
+.stat-awc{color:var(--awc);border:1px solid rgba(255,107,53,.25)}
+.stat-dat{color:var(--dat);border:1px solid rgba(168,85,247,.25)}
+
+.sel-all-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.sel-all-row label{font-size:.8em;color:var(--t1);cursor:pointer;letter-spacing:.05em}
+
+.resource-list{display:flex;flex-direction:column;gap:7px;max-height:480px;overflow-y:auto;padding-right:4px}
+.resource-list::-webkit-scrollbar{width:5px}
+.resource-list::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:3px}
+.resource-list::-webkit-scrollbar-thumb{background:var(--p);border-radius:3px}
+
+.res-item{display:flex;align-items:center;gap:12px;padding:11px 14px;background:rgba(66,153,225,.04);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;user-select:none}
+.res-item:hover{background:rgba(66,153,225,.1);border-color:rgba(66,153,225,.5)}
+.res-item.sel{background:rgba(0,255,136,.05);border-color:rgba(0,255,136,.35)}
+.res-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--ok);flex-shrink:0;cursor:pointer}
+.res-name{flex:1;font-size:.8em;font-weight:700;color:var(--t0);letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-badges{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.badge{font-family:'JetBrains Mono',monospace;font-size:.7em;padding:3px 8px;border-radius:5px;font-weight:600;white-space:nowrap}
+.badge-ytyp{color:var(--ytyp);background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2)}
+.badge-ydr{color:var(--ydr);background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.2)}
+.badge-rel{color:var(--rel);background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2)}
+.badge-awc{color:var(--awc);background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.2)}
+.badge-dat{color:var(--dat);background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.2)}
+
+.input-group{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pack-input{flex:1;min-width:200px;padding:13px 18px;background:rgba(0,0,0,.3);border:2px solid var(--border);border-radius:10px;color:var(--t0);font-family:'JetBrains Mono',monospace;font-size:.85em;outline:none;transition:border-color .2s}
+.pack-input:focus{border-color:var(--p);box-shadow:0 0 18px var(--glow)}
+.pack-input::placeholder{color:var(--t2)}
+
+.gen-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 28px;background:linear-gradient(135deg,#00c864,var(--ok));border:none;border-radius:10px;color:#0a1a0a;font-family:'Orbitron',monospace;font-size:.82em;font-weight:900;letter-spacing:.06em;cursor:pointer;transition:all .25s;box-shadow:0 0 22px rgba(0,255,136,.35);white-space:nowrap}
+.gen-btn:hover:not(:disabled){box-shadow:0 0 40px rgba(0,255,136,.7);transform:translateY(-2px)}
+.gen-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.gen-btn svg{width:18px;height:18px}
+
+.field-label{font-size:.72em;color:var(--t2);letter-spacing:.08em;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.field-label:first-child{margin-top:0}
+
+.path-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.path-display{flex:1;min-width:200px;padding:13px 18px;background:rgba(0,0,0,.3);border:2px dashed var(--border);border-radius:10px;color:var(--t1);font-family:'JetBrains Mono',monospace;font-size:.78em;word-break:break-all}
+.path-display.empty{color:var(--t2);font-style:italic}
+.path-display.set{border-style:solid;border-color:rgba(0,255,136,.35);color:var(--ok)}
+.browse-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;background:linear-gradient(135deg,rgba(66,153,225,.15),rgba(0,212,255,.1));border:2px solid var(--p);border-radius:10px;color:var(--p);font-family:'Orbitron',monospace;font-size:.78em;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:all .25s;white-space:nowrap}
+.browse-btn:hover{background:linear-gradient(135deg,rgba(66,153,225,.3),rgba(0,212,255,.2));box-shadow:0 0 24px var(--glow);transform:translateY(-2px)}
+.browse-btn svg{width:16px;height:16px}
+
+.option-row{display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding:14px 16px;background:rgba(255,0,102,.04);border:1px solid rgba(255,0,102,.2);border-radius:10px}
+.option-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--err);margin-top:1px;flex-shrink:0;cursor:pointer}
+.option-row label{font-size:.78em;color:var(--t1);cursor:pointer;letter-spacing:.03em;line-height:1.5}
+.option-row label strong{color:var(--err)}
+.option-row small{display:block;color:var(--t2);font-size:.92em;margin-top:3px;font-weight:400}
+.option-row.info{background:rgba(0,255,136,.04);border:1px solid rgba(0,255,136,.2)}
+.option-row.info input[type=checkbox]{accent-color:var(--ok)}
+.option-row.info label strong{color:var(--ok)}
+
+.list-preview{margin-top:18px;display:none}
+.list-preview textarea{width:100%;height:200px;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:10px;color:var(--ydr);font-family:'JetBrains Mono',monospace;font-size:.73em;padding:14px;resize:vertical;outline:none;line-height:1.6}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(5,7,12,.78);backdrop-filter:blur(4px);z-index:9998;align-items:center;justify-content:center;padding:24px}
+.modal-overlay.show{display:flex}
+.modal-box{width:100%;max-width:600px;max-height:82vh;display:flex;flex-direction:column;background:linear-gradient(160deg,var(--bg1),var(--bg2));border:2px solid var(--warn);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 40px rgba(255,184,0,.15);overflow:hidden}
+.modal-head{padding:20px 24px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-head h3{color:var(--warn);font-size:1.05em;display:flex;align-items:center;gap:10px;text-shadow:0 0 16px rgba(255,184,0,.4)}
+.modal-head p{color:var(--t2);font-size:.76em;margin-top:8px;line-height:1.6}
+.modal-body{padding:18px 24px;overflow-y:auto;flex:1}
+.dup-group{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.dup-group:last-child{border-bottom:none}
+.dup-file{font-family:'JetBrains Mono',monospace;font-size:.8em;color:var(--t0);margin-bottom:10px;display:flex;align-items:center;gap:8px;word-break:break-all}
+.dup-count{font-size:.85em;color:var(--warn);font-weight:400;flex-shrink:0}
+.dup-option{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s;margin-bottom:4px}
+.dup-option:hover{background:rgba(66,153,225,.08)}
+.dup-option input[type=radio]{accent-color:var(--ok);width:15px;height:15px;flex-shrink:0;cursor:pointer}
+.dup-option span:nth-child(2){font-size:.78em;color:var(--t1);font-weight:700;letter-spacing:.03em}
+.dup-path{font-family:'JetBrains Mono',monospace;font-size:.68em;color:var(--t2);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+
+.conflict-row{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.conflict-row:last-child{border-bottom:none}
+.conflict-file{font-family:'JetBrains Mono',monospace;font-size:.8em;color:var(--t0);margin-bottom:6px;word-break:break-all}
+.conflict-source{font-size:.72em;color:var(--t2);margin-bottom:10px}
+.conflict-source strong{color:var(--warn)}
+.conflict-option{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:.76em;color:var(--t1);transition:background .15s}
+.conflict-option:hover{background:rgba(66,153,225,.08)}
+.conflict-option input{accent-color:var(--ok);cursor:pointer;width:14px;height:14px}
+
+.modal-foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:12px;flex-shrink:0}
+.modal-btn{padding:11px 22px;border-radius:9px;font-family:'Orbitron',monospace;font-size:.76em;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:all .2s;border:2px solid transparent}
+.modal-btn-cancel{background:transparent;border-color:var(--border);color:var(--t1)}
+.modal-btn-cancel:hover{border-color:var(--err);color:var(--err)}
+.modal-btn-confirm{background:linear-gradient(135deg,#00c864,var(--ok));color:#0a1a0a;box-shadow:0 0 18px rgba(0,255,136,.3)}
+.modal-btn-confirm:hover{box-shadow:0 0 28px rgba(0,255,136,.55);transform:translateY(-1px)}
+
+.result-box{display:none;margin-top:18px;padding:16px 18px;background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.3);border-radius:12px}
+.result-box.show{display:block}
+.result-box .result-path{font-family:'JetBrains Mono',monospace;font-size:.76em;color:var(--ok);word-break:break-all;margin-bottom:6px}
+.result-box .result-hint{font-size:.72em;color:var(--t2);margin-bottom:12px;line-height:1.5}
+
+.warn-banner{display:none;margin-bottom:18px;padding:14px 18px;background:rgba(255,184,0,.08);border:1px solid rgba(255,184,0,.35);border-radius:12px;color:var(--warn);font-size:.78em;line-height:1.6}
+.warn-banner.show{display:block}
+
+.progress-wrap{margin-top:16px;display:none}
+.progress-label{font-size:.72em;color:var(--t2);margin-bottom:6px;letter-spacing:.05em}
+.progress-track{height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--p),var(--ok));border-radius:3px;transition:width .3s ease}
+
+.manifest-preview{margin-top:18px;display:none}
+.manifest-preview textarea{width:100%;height:240px;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:10px;color:var(--s);font-family:'JetBrains Mono',monospace;font-size:.73em;padding:14px;resize:vertical;outline:none;line-height:1.6}
+.preview-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.preview-header span{font-size:.75em;color:var(--t2);letter-spacing:.05em}
+.copy-btn{padding:5px 12px;background:rgba(66,153,225,.15);border:1px solid var(--border);border-radius:6px;color:var(--p);font-family:'Orbitron',monospace;font-size:.65em;cursor:pointer;transition:all .2s;font-weight:700}
+.copy-btn:hover{background:rgba(66,153,225,.3)}
+
+input[type=checkbox]{accent-color:var(--ok)}
+
+.toast{position:fixed;bottom:28px;right:28px;padding:13px 20px;border-radius:10px;font-size:.78em;font-weight:700;letter-spacing:.05em;z-index:9999;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;max-width:360px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:rgba(0,255,136,.15);border:1px solid var(--ok);color:var(--ok);box-shadow:0 0 24px rgba(0,255,136,.25)}
+.toast.error{background:rgba(255,0,102,.12);border:1px solid var(--err);color:var(--err);box-shadow:0 0 24px rgba(255,0,102,.2)}
+.toast.info{background:rgba(66,153,225,.12);border:1px solid var(--p);color:var(--p)}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+
+.empty{text-align:center;padding:36px 20px;color:var(--t2);font-size:.8em}
+
+.existing-info{margin-top:14px;padding:14px 16px;background:rgba(0,255,136,.04);border:1px solid rgba(0,255,136,.25);border-radius:10px;font-size:.76em;color:var(--t1);line-height:1.7}
+.existing-info strong{color:var(--ok)}
+.existing-info .existing-stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.existing-info.error{background:rgba(255,0,102,.06);border-color:rgba(255,0,102,.3);color:var(--err)}
+
+footer{text-align:center;color:var(--t2);font-size:.65em;margin-top:12px;letter-spacing:.06em;padding-bottom:10px}
+footer span{color:var(--p)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ══════════════ HOME VIEW ══════════════ -->
+  <div class="view active" id="viewHome">
+    <div class="header">
+      <h1>PACK MERGER
+        <span>by MIST</span>
+      </h1>
+      <p>Escolhe que tipo de pack queres criar ou estender</p>
+    </div>
+
+    <div class="home-cards">
+      <div class="home-card" onclick="showView('viewProps')">
+        <div class="home-icon">🔷</div>
+        <h3>Prop Pack Merger</h3>
+        <p>Combina vários resources de props (.ytyp / .ydr) num único pack, ou adiciona novos props a um pack já existente.</p>
+      </div>
+      <div class="home-card" onclick="showView('viewSounds')">
+        <div class="home-icon">🔊</div>
+        <h3>Sound Pack Merger</h3>
+        <p>Combina vários resources de sons de carro (.rel / .awc) num único pack, ou adiciona novos sons a um pack já existente.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ PROPS VIEW ══════════════ -->
+  <div class="view" id="viewProps">
+    <div class="tool-header">
+      <button class="back-btn" onclick="showView('viewHome')">← Home</button>
+      <h1>PROP PACK MERGER</h1>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-tool="props" data-mode="create" onclick="setMode('props','create')">🎵 Criar Novo Pack</button>
+      <button class="mode-tab" data-tool="props" data-mode="append" onclick="setMode('props','append')">➕ Adicionar a Pack Existente</button>
+    </div>
+
+    <!-- Existing pack (props, append only) -->
+    <div class="card hidden" id="props_cardExisting">
+      <h2><span class="step-badge" id="props_existingStepBadge">1</span> Pack Existente (Props)</h2>
+      <p style="color:var(--t2);font-size:.8em;margin-bottom:18px;line-height:1.7">
+        Seleciona a pasta do pack de props já criado (deve conter <code>fxmanifest.lua</code> e a pasta <code>stream/</code>). Os novos props serão adicionados a este pack e o <code>fxmanifest.lua</code> será atualizado automaticamente.
+      </p>
+      <div class="btn-row">
+        <button type="button" class="pick-btn" onclick="selectExistingPack('props')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+          Escolher Pack Existente
+        </button>
+      </div>
+      <div class="selected-path" id="props_existingPath"></div>
+      <div id="props_existingInfo"></div>
+    </div>
+
+    <!-- Select source (props) -->
+    <div class="card" id="props_cardScan">
+      <h2><span class="step-badge" id="props_scanStepBadge">1</span> Selecionar Pasta de Props</h2>
+      <p style="color:var(--t2);font-size:.8em;margin-bottom:18px;line-height:1.7">
+        Seleciona a pasta que contém os resources de props (ex: <span style="color:var(--s);font-family:'JetBrains Mono',monospace">[prop]</span>).<br>
+        A ferramenta deteta automaticamente resources com <span style="color:var(--ytyp)">.ytyp</span> e <span style="color:var(--ydr)">.ydr</span> em <code>stream/</code>.
+      </p>
+      <div class="btn-row">
+        <button type="button" class="pick-btn" onclick="selectSourceFolder('props')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+          Choose Folder
+        </button>
+        <button class="scan-btn" id="props_scanBtn" disabled onclick="doScan('props')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
+          Scan Resources
+        </button>
+      </div>
+      <div class="selected-path" id="props_selectedPath"></div>
+    </div>
+
+    <!-- Results (props) -->
+    <div class="card hidden" id="props_cardResults">
+      <h2><span class="step-badge" id="props_resultsStepBadge">2</span> Props Detetados</h2>
+      <div class="stats-bar" id="props_statsBar"></div>
+      <div class="sel-all-row">
+        <input type="checkbox" id="props_selAll" onchange="toggleAll('props', this.checked)">
+        <label for="props_selAll">Select All</label>
+        <span style="margin-left:auto;font-size:.72em;color:var(--t2)" id="props_selCount">0 selected</span>
+      </div>
+      <div class="resource-list" id="props_resList"></div>
+    </div>
+
+    <!-- Generate (props) -->
+    <div class="card hidden" id="props_cardGen">
+      <h2><span class="step-badge" id="props_genStepBadge">3</span> <span id="props_genTitle">Gerar Pack de Props</span></h2>
+      <p style="color:var(--t2);font-size:.78em;margin-bottom:6px" id="props_genDesc"></p>
+
+      <div id="props_genCreateFields">
+        <div class="field-label">📦 Pack Name</div>
+        <div class="input-group">
+          <input type="text" class="pack-input" id="props_packName" placeholder="e.g.: pack_props" oninput="onPackNameChange('props')" maxlength="60">
+        </div>
+        <div class="field-label">📁 Destination Location</div>
+        <div class="path-row">
+          <div class="path-display empty" id="props_outputPathDisplay">No folder selected...</div>
+          <button type="button" class="browse-btn" onclick="selectOutputFolder('props')">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+            Choose Folder
+          </button>
+        </div>
+      </div>
+
+      <div class="option-row info" id="props_genYdrListRow">
+        <input type="checkbox" id="props_genYdrList">
+        <label for="props_genYdrList">
+          <strong>Generate list of .ydr items</strong>
+          <small>Cria um <code>lista_ydr.lua</code> dentro da nova pasta com todos os .ydr agrupados por resource.</small>
+        </label>
+      </div>
+
+      <div class="option-row">
+        <input type="checkbox" id="props_deleteOriginals">
+        <label for="props_deleteOriginals">
+          <strong>Delete original resources</strong> after merge
+          <small>As pastas dos resources selecionados são apagadas da origem após a operação. Ação permanente.</small>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="gen-btn" id="props_genBtn" disabled onclick="generateAction('props')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span id="props_genBtnLabel">Create Pack</span>
+        </button>
+      </div>
+
+      <div class="progress-wrap" id="props_progressWrap">
+        <div class="progress-label" id="props_progressLabel">Processing...</div>
+        <div class="progress-track"><div class="progress-fill" id="props_progressFill"></div></div>
+      </div>
+
+      <div class="result-box" id="props_resultBox">
+        <div class="result-path" id="props_resultPath"></div>
+        <div class="result-hint" id="props_resultHint"></div>
+      </div>
+
+      <div class="manifest-preview" id="props_manifestPreview">
+        <div class="preview-header">
+          <span id="props_manifestPreviewTitle">📄 fxmanifest.lua — preview</span>
+          <button class="copy-btn" onclick="copyManifest('props')">COPY</button>
+        </div>
+        <textarea id="props_manifestTA" readonly spellcheck="false"></textarea>
+      </div>
+
+      <div class="list-preview" id="props_listPreview">
+        <div class="preview-header">
+          <span>🔶 lista_ydr.lua — preview</span>
+          <button class="copy-btn" onclick="copyList('props')">COPY</button>
+        </div>
+        <textarea id="props_listTA" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ SOUNDS VIEW ══════════════ -->
+  <div class="view" id="viewSounds">
+    <div class="tool-header">
+      <button class="back-btn" onclick="showView('viewHome')">← Home</button>
+      <h1>SOUND PACK MERGER</h1>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-tool="sounds" data-mode="create" onclick="setMode('sounds','create')">🎵 Criar Novo Pack</button>
+      <button class="mode-tab" data-tool="sounds" data-mode="append" onclick="setMode('sounds','append')">➕ Adicionar a Pack Existente</button>
+    </div>
+
+    <!-- Existing pack (sounds, append only) -->
+    <div class="card hidden" id="sounds_cardExisting">
+      <h2><span class="step-badge" id="sounds_existingStepBadge">1</span> Pack Existente (Sons)</h2>
+      <p style="color:var(--t2);font-size:.8em;margin-bottom:18px;line-height:1.7">
+        Seleciona a pasta do pack de sons já criado (deve conter <code>fxmanifest.lua</code>, <code>audioconfig/</code> e <code>sfx/</code>). Os novos sons serão adicionados e o <code>fxmanifest.lua</code> atualizado automaticamente.
+      </p>
+      <div class="btn-row">
+        <button type="button" class="pick-btn" onclick="selectExistingPack('sounds')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+          Escolher Pack Existente
+        </button>
+      </div>
+      <div class="selected-path" id="sounds_existingPath"></div>
+      <div id="sounds_existingInfo"></div>
+    </div>
+
+    <!-- Select source (sounds) -->
+    <div class="card" id="sounds_cardScan">
+      <h2><span class="step-badge" id="sounds_scanStepBadge">1</span> Selecionar Pasta de Sons</h2>
+      <p style="color:var(--t2);font-size:.8em;margin-bottom:18px;line-height:1.7">
+        Seleciona a pasta que contém os resources de som de carro (ex: <span style="color:var(--s);font-family:'JetBrains Mono',monospace">[carmods]</span>).<br>
+        A ferramenta deteta resources com <span style="color:var(--rel)">.rel</span> / <span style="color:var(--awc)">.awc</span> em <code>audioconfig/</code> e <code>sfx/</code>.
+      </p>
+      <div class="btn-row">
+        <button type="button" class="pick-btn" onclick="selectSourceFolder('sounds')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+          Choose Folder
+        </button>
+        <button class="scan-btn" id="sounds_scanBtn" disabled onclick="doScan('sounds')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
+          Scan Resources
+        </button>
+      </div>
+      <div class="selected-path" id="sounds_selectedPath"></div>
+    </div>
+
+    <!-- Results (sounds) -->
+    <div class="card hidden" id="sounds_cardResults">
+      <h2><span class="step-badge" id="sounds_resultsStepBadge">2</span> Sons Detetados</h2>
+      <div class="stats-bar" id="sounds_statsBar"></div>
+      <div class="sel-all-row">
+        <input type="checkbox" id="sounds_selAll" onchange="toggleAll('sounds', this.checked)">
+        <label for="sounds_selAll">Select All</label>
+        <span style="margin-left:auto;font-size:.72em;color:var(--t2)" id="sounds_selCount">0 selected</span>
+      </div>
+      <div class="resource-list" id="sounds_resList"></div>
+    </div>
+
+    <!-- Generate (sounds) -->
+    <div class="card hidden" id="sounds_cardGen">
+      <h2><span class="step-badge" id="sounds_genStepBadge">3</span> <span id="sounds_genTitle">Gerar Pack de Sons</span></h2>
+      <p style="color:var(--t2);font-size:.78em;margin-bottom:6px" id="sounds_genDesc"></p>
+
+      <div id="sounds_genCreateFields">
+        <div class="field-label">📦 Pack Name</div>
+        <div class="input-group">
+          <input type="text" class="pack-input" id="sounds_packName" placeholder="e.g.: pack_sounds" oninput="onPackNameChange('sounds')" maxlength="60">
+        </div>
+        <div class="field-label">📁 Destination Location</div>
+        <div class="path-row">
+          <div class="path-display empty" id="sounds_outputPathDisplay">No folder selected...</div>
+          <button type="button" class="browse-btn" onclick="selectOutputFolder('sounds')">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+            Choose Folder
+          </button>
+        </div>
+      </div>
+
+      <div class="option-row info">
+        <input type="checkbox" id="sounds_addComments" checked onchange="updateManifestPreview('sounds')">
+        <label for="sounds_addComments">
+          <strong>Adicionar comentários com o nome do resource</strong>
+          <small>Insere <code>-- nome_do_resource</code> antes do bloco <code>data_file</code> de cada som.</small>
+        </label>
+      </div>
+
+      <div class="option-row info" id="sounds_genSoundListRow">
+        <input type="checkbox" id="sounds_genSoundList" onchange="updateManifestPreview('sounds')">
+        <label for="sounds_genSoundList">
+          <strong>Gerar lista de sons (<code>lista_sons.lua</code>)</strong>
+          <small>Cria um ficheiro extra dentro da nova pasta com o resumo dos resources.</small>
+        </label>
+      </div>
+
+      <div class="option-row">
+        <input type="checkbox" id="sounds_deleteOriginals">
+        <label for="sounds_deleteOriginals">
+          <strong>Delete original resources</strong> after merge
+          <small>As pastas dos resources selecionados são apagadas da origem após a operação. Ação permanente.</small>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="gen-btn" id="sounds_genBtn" disabled onclick="generateAction('sounds')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span id="sounds_genBtnLabel">Create Pack</span>
+        </button>
+      </div>
+
+      <div class="progress-wrap" id="sounds_progressWrap">
+        <div class="progress-label" id="sounds_progressLabel">Processing...</div>
+        <div class="progress-track"><div class="progress-fill" id="sounds_progressFill"></div></div>
+      </div>
+
+      <div class="result-box" id="sounds_resultBox">
+        <div class="result-path" id="sounds_resultPath"></div>
+        <div class="result-hint" id="sounds_resultHint"></div>
+      </div>
+
+      <div class="manifest-preview" id="sounds_manifestPreview">
+        <div class="preview-header">
+          <span id="sounds_manifestPreviewTitle">📄 fxmanifest.lua — preview</span>
+          <button class="copy-btn" onclick="copyManifest('sounds')">COPY</button>
+        </div>
+        <textarea id="sounds_manifestTA" readonly spellcheck="false"></textarea>
+      </div>
+
+      <div class="list-preview" id="sounds_listPreview">
+        <div class="preview-header">
+          <span>🔊 lista_sons.lua — preview</span>
+          <button class="copy-btn" onclick="copyList('sounds')">COPY</button>
+        </div>
+        <textarea id="sounds_listTA" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>MIST — Pack Merger &nbsp;|&nbsp; <span>FiveM Dev Tools</span></footer>
+
+<div class="toast" id="toast"></div>
+
+<!-- MODAL: DUPLICATES -->
+<div class="modal-overlay" id="dupModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>⚠️ Ficheiros Duplicados Encontrados</h3>
+      <p>Foram encontrados <strong id="dupCount">0</strong> ficheiros com o mesmo caminho em resources diferentes. Escolhe de qual resource queres manter cada ficheiro.</p>
+    </div>
+    <div class="modal-body" id="dupModalBody"></div>
+    <div class="modal-foot">
+      <button type="button" class="modal-btn modal-btn-cancel" id="dupCancelBtn">Cancel</button>
+      <button type="button" class="modal-btn modal-btn-confirm" id="dupConfirmBtn">Confirm and Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFLICTS -->
+<div class="modal-overlay" id="conflictModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>⚠️ Conflitos com o Pack Existente</h3>
+      <p>Foram encontrados <strong id="conflictCount">0</strong> ficheiros que já existem no pack. Escolhe para cada um se queres <strong>ignorar</strong> (manter o existente) ou <strong>substituir</strong> pelo novo.</p>
+    </div>
+    <div class="modal-body" id="conflictModalBody"></div>
+    <div class="modal-foot">
+      <button type="button" class="modal-btn modal-btn-cancel" id="conflictCancelBtn">Cancel</button>
+      <button type="button" class="modal-btn modal-btn-confirm" id="conflictConfirmBtn">Confirm and Continue</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── GLOBAL ─────────────────────────────────────────────
+const HAS_FS_ACCESS = typeof window.showDirectoryPicker === 'function';
+if (!HAS_FS_ACCESS) {
+  document.addEventListener('DOMContentLoaded', () => {
+    // Show warning only on tool views
+    const observer = new MutationObserver(() => {
+      const activeView = document.querySelector('.view.active');
+      if (activeView && activeView.id !== 'viewHome') {
+        // No global banner element, using toast instead
+      }
+    });
+  });
+}
+
+const MANIFESTS = new Set(['fxmanifest.lua','_resource.lua','__resource.lua','resource.lua']);
+
+// ─── PER-TOOL STATE ─────────────────────────────────────
+const state = {
+  props: {
+    mode: 'create',
+    sourceDirHandle: null,
+    outputDirHandle: null,
+    existingPackHandle: null,
+    existingPackParsed: null,
+    resources: [],
+    selSet: new Set()
+  },
+  sounds: {
+    mode: 'create',
+    sourceDirHandle: null,
+    outputDirHandle: null,
+    existingPackHandle: null,
+    existingPackParsed: null,
+    resources: [],
+    selSet: new Set()
+  }
+};
+
+// ─── VIEW NAVIGATION ────────────────────────────────────
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function setMode(tool, m) {
+  state[tool].mode = m;
+
+  document.querySelectorAll(`.mode-tab[data-tool="${tool}"]`).forEach(t =>
+    t.classList.toggle('active', t.dataset.mode === m)
+  );
+
+  const p = tool;
+  const cardExisting = document.getElementById(p + '_cardExisting');
+  const genCreate = document.getElementById(p + '_genCreateFields');
+  const genListRow = document.getElementById(tool === 'props' ? p + '_genYdrListRow' : p + '_genSoundListRow');
+  const genTitle = document.getElementById(p + '_genTitle');
+  const genDesc = document.getElementById(p + '_genDesc');
+  const genBtnLabel = document.getElementById(p + '_genBtnLabel');
+  const manifestPreviewTitle = document.getElementById(p + '_manifestPreviewTitle');
+
+  if (m === 'append') {
+    cardExisting.classList.remove('hidden');
+    document.getElementById(p + '_existingStepBadge').textContent = '1';
+    document.getElementById(p + '_scanStepBadge').textContent = '2';
+    document.getElementById(p + '_resultsStepBadge').textContent = '3';
+    document.getElementById(p + '_genStepBadge').textContent = '4';
+    genTitle.textContent = tool === 'props' ? 'Adicionar Props ao Pack' : 'Adicionar Sons ao Pack';
+    genDesc.textContent = 'Os resources selecionados serão adicionados ao pack existente. O fxmanifest.lua será atualizado automaticamente.';
+    genBtnLabel.textContent = 'Adicionar ao Pack';
+    manifestPreviewTitle.textContent = '📄 fxmanifest.lua — preview (após adição)';
+    genCreate.style.display = 'none';
+    genListRow.style.display = 'none';
+    if (tool === 'sounds') document.getElementById('sounds_genSoundList').checked = false;
+  } else {
+    cardExisting.classList.add('hidden');
+    document.getElementById(p + '_scanStepBadge').textContent = '1';
+    document.getElementById(p + '_resultsStepBadge').textContent = '2';
+    document.getElementById(p + '_genStepBadge').textContent = '3';
+    genTitle.textContent = tool === 'props' ? 'Gerar Pack de Props' : 'Gerar Pack de Sons';
+    genDesc.textContent = tool === 'props'
+      ? 'Define o nome do pack e escolhe onde a pasta será criada. O pack gerado contém a estrutura stream/ e fxmanifest.lua pronto a usar.'
+      : 'Define o nome do pack e escolhe onde a pasta será criada. O pack gerado contém audioconfig/, sfx/ e fxmanifest.lua pronto a usar.';
+    genBtnLabel.textContent = 'Create Pack';
+    manifestPreviewTitle.textContent = '📄 fxmanifest.lua — preview';
+    genCreate.style.display = 'block';
+    genListRow.style.display = 'flex';
+  }
+
+  document.getElementById(p + '_resultBox').classList.remove('show');
+  updateManifestPreview(tool);
+  updateGenBtnState(tool);
+}
+
+// ─── SELECT SOURCE FOLDER ───────────────────────────────
+async function selectSourceFolder(tool) {
+  if (!HAS_FS_ACCESS) { toast('O teu browser não suporta esta função. Usa Chrome ou Edge.', 'error'); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ id: tool + '-pack-source', mode: 'readwrite' });
+    state[tool].sourceDirHandle = handle;
+    const el = document.getElementById(tool + '_selectedPath');
+    el.textContent = '📁 ' + handle.name;
+    el.style.display = 'block';
+    document.getElementById(tool + '_scanBtn').disabled = false;
+  } catch (err) {
+    if (err.name !== 'AbortError') toast('Erro ao selecionar pasta: ' + err.message, 'error');
+  }
+}
+
+// ─── SELECT EXISTING PACK ───────────────────────────────
+async function selectExistingPack(tool) {
+  if (!HAS_FS_ACCESS) { toast('O teu browser não suporta esta função. Usa Chrome ou Edge.', 'error'); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ id: tool + '-existing-pack', mode: 'readwrite' });
+    state[tool].existingPackHandle = handle;
+
+    const el = document.getElementById(tool + '_existingPath');
+    el.textContent = '📁 ' + handle.name;
+    el.style.display = 'block';
+
+    const infoEl = document.getElementById(tool + '_existingInfo');
+
+    try {
+      const parsed = await parseExistingPack(handle);
+      state[tool].existingPackParsed = parsed;
+      renderExistingPackInfo(tool);
+    } catch (e) {
+      state[tool].existingPackParsed = null;
+      infoEl.innerHTML = `<div class="existing-info error">❌ ${e.message}</div>`;
+    }
+
+    updateManifestPreview(tool);
+    updateGenBtnState(tool);
+  } catch (err) {
+    if (err.name !== 'AbortError') toast('Erro ao selecionar pack: ' + err.message, 'error');
+  }
+}
+
+async function parseExistingPack(dirHandle) {
+  let manifestText = '';
+  try {
+    const fh = await dirHandle.getFileHandle('fxmanifest.lua');
+    const f = await fh.getFile();
+    manifestText = await f.text();
+  } catch (e) {
+    throw new Error('fxmanifest.lua não encontrado. Escolhe a raiz de um pack já criado.');
+  }
+
+  const parsed = parseManifest(manifestText);
+  const allFiles = await listAllFiles(dirHandle);
+
+  return {
+    manifestText,
+    fxVersion: parsed.fxVersion,
+    game: parsed.game,
+    filesBlock: parsed.filesBlock,
+    dataFiles: parsed.dataFiles,
+    allFiles,
+    packName: dirHandle.name
+  };
+}
+
+async function listAllFiles(dirHandle, prefix = '') {
+  const files = new Set();
+  for await (const [name, handle] of dirHandle.entries()) {
+    const path = prefix ? prefix + '/' + name : name;
+    if (handle.kind === 'file') {
+      files.add(path.toLowerCase());
+    } else {
+      const sub = await listAllFiles(handle, path);
+      sub.forEach(f => files.add(f));
+    }
+  }
+  return files;
+}
+
+function renderExistingPackInfo(tool) {
+  const info = document.getElementById(tool + '_existingInfo');
+  const p = state[tool].existingPackParsed;
+  if (!p) { info.innerHTML = ''; return; }
+
+  let filesInPack = 0;
+  p.allFiles.forEach(f => {
+    if (tool === 'props') {
+      if (f.startsWith('stream/')) filesInPack++;
+    } else {
+      if (f.startsWith('audioconfig/') || f.startsWith('sfx/')) filesInPack++;
+    }
+  });
+
+  info.innerHTML = `
+    <div class="existing-info">
+      <strong>✅ Pack válido:</strong> <span style="font-family:'JetBrains Mono',monospace">${p.packName}</span><br>
+      <span style="color:var(--t2);font-size:.92em">fx_version: <code>${p.fxVersion}</code> · game: <code>${p.game}</code></span>
+      <div class="existing-stats">
+        <span class="badge badge-dat">🧩 ${p.dataFiles.length} data_file</span>
+        <span class="badge badge-rel">📄 ${filesInPack} ficheiros</span>
+      </div>
+    </div>
+  `;
+}
+
+// ─── SCAN NEW RESOURCES ─────────────────────────────────
+function doScan(tool) {
+  if (!state[tool].sourceDirHandle) return;
+  const btn = document.getElementById(tool + '_scanBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Analyzing...';
+
+  scanResources(state[tool].sourceDirHandle, tool).then(res => {
+    state[tool].resources = res;
+    renderResults(tool, res);
+  }).catch(err => {
+    toast('Erro ao analisar resources: ' + err.message, 'error');
+    console.error(err);
+  }).finally(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg> Scan Resources';
+  });
+}
+
+async function scanResources(rootHandle, tool) {
+  const found = [];
+
+  for await (const [name, handle] of rootHandle.entries()) {
+    if (handle.kind !== 'directory') continue;
+
+    const r = {
+      name, handle,
+      hasManifest: false,
+      files: [],
+      ytypCount: 0, ydrCount: 0,
+      relCount: 0, awcCount: 0,
+      dataFiles: []
+    };
+
+    let manifestText = '';
+    for await (const [childName, childHandle] of handle.entries()) {
+      if (childHandle.kind === 'file' && MANIFESTS.has(childName.toLowerCase())) {
+        r.hasManifest = true;
+        try {
+          const f = await childHandle.getFile();
+          manifestText = await f.text();
+        } catch (_) {}
+      }
+    }
+
+    if (!r.hasManifest) continue;
+
+    if (tool === 'props') {
+      for await (const [childName, childHandle] of handle.entries()) {
+        if (childHandle.kind === 'directory' && childName.toLowerCase() === 'stream') {
+          await collectPropFiles(childHandle, '', r);
+        }
+      }
+      if (r.ytypCount > 0 || r.ydrCount > 0) found.push(r);
+    } else {
+      for await (const [childName, childHandle] of handle.entries()) {
+        if (childHandle.kind === 'directory') {
+          await collectSoundFiles(childHandle, childName, r);
+        }
+      }
+      r.dataFiles = parseDataFiles(manifestText);
+      autoFillSoundDataFiles(r);
+      if (r.relCount > 0 || r.awcCount > 0 || r.dataFiles.length > 0) found.push(r);
+    }
+  }
+
+  found.sort((a, b) => a.name.localeCompare(b.name));
+  return found;
+}
+
+async function collectPropFiles(dirHandle, relPrefix, r) {
+  for await (const [name, handle] of dirHandle.entries()) {
+    const rel = relPrefix ? relPrefix + '/' + name : name;
+    if (handle.kind === 'file') {
+      const ext = name.toLowerCase().slice(name.toLowerCase().lastIndexOf('.'));
+      r.files.push({ relPath: rel, name, handle });
+      if (ext === '.ytyp') r.ytypCount++;
+      else if (ext === '.ydr') r.ydrCount++;
+    } else if (handle.kind === 'directory') {
+      await collectPropFiles(handle, rel, r);
+    }
+  }
+}
+
+async function collectSoundFiles(dirHandle, relPrefix, r) {
+  for await (const [name, handle] of dirHandle.entries()) {
+    const rel = relPrefix ? relPrefix + '/' + name : name;
+    const topDir = relPrefix.split('/')[0].toLowerCase();
+
+    if (handle.kind === 'file') {
+      const ext = name.toLowerCase().lastIndexOf('.') !== -1 ? name.toLowerCase().slice(name.toLowerCase().lastIndexOf('.')) : '';
+      if (topDir === 'audioconfig' || topDir === 'sfx' || ext === '.rel' || ext === '.awc' || ext === '.nametable') {
+        r.files.push({ relPath: rel, name, handle });
+        if (ext === '.rel') r.relCount++;
+        else if (ext === '.awc') r.awcCount++;
+      }
+    } else if (handle.kind === 'directory') {
+      await collectSoundFiles(handle, rel, r);
+    }
+  }
+}
+
+function parseDataFiles(text) {
+  const res = [];
+  const seen = new Set();
+  const re = /data_file\s+['"]([^'"]+)['"]\s+['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const type = m[1].trim();
+    const path = m[2].trim().replace(/\\/g, '/').replace(/^\/+/, '');
+    const key = type + '::' + path.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      res.push({ type, path });
+    }
+  }
+  return res;
+}
+
+function parseManifest(text) {
+  const fxMatch = text.match(/fx_version\s+['"]([^'"]+)['"]/);
+  const gameMatch = text.match(/game\s+['"]([^'"]+)['"]/);
+  const filesMatch = text.match(/files\s*\{([\s\S]*?)\}/);
+
+  let filesBlock;
+  if (filesMatch) {
+    filesBlock = `files {${filesMatch[1]}}`;
+  } else {
+    filesBlock = `files {\n  "audioconfig/*.rel",\n  "sfx/**/*.awc",\n}`;
+  }
+
+  return {
+    fxVersion: fxMatch ? fxMatch[1] : 'cerulean',
+    game: gameMatch ? gameMatch[1] : 'gta5',
+    filesBlock,
+    dataFiles: parseDataFiles(text)
+  };
+}
+
+function autoFillSoundDataFiles(r) {
+  const seen = new Set(r.dataFiles.map(d => d.type + '::' + d.path.toLowerCase()));
+  const addIfMissing = (type, path) => {
+    const key = type + '::' + path.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      r.dataFiles.push({ type, path });
+    }
+  };
+
+  for (const f of r.files) {
+    const rel = f.relPath;
+    if (rel.toLowerCase().startsWith('audioconfig/')) {
+      const fn = f.name;
+      if (/_amp\.dat10\.rel$/i.test(fn)) {
+        addIfMissing('AUDIO_SYNTHDATA', 'audioconfig/' + fn.replace(/\.dat10\.rel$/i, '.dat'));
+      } else if (/_game\.dat151\.rel$/i.test(fn)) {
+        addIfMissing('AUDIO_GAMEDATA', 'audioconfig/' + fn.replace(/\.dat151\.rel$/i, '.dat'));
+      } else if (/_sounds\.dat54\.rel$/i.test(fn)) {
+        addIfMissing('AUDIO_SOUNDDATA', 'audioconfig/' + fn.replace(/\.dat54\.rel$/i, '.dat'));
+      }
+    } else if (rel.toLowerCase().startsWith('sfx/')) {
+      const parts = rel.split('/');
+      if (parts.length >= 3) {
+        addIfMissing('AUDIO_WAVEPACK', parts.slice(0, 2).join('/'));
+      } else if (parts.length === 2 && /\.awc$/i.test(f.name)) {
+        addIfMissing('AUDIO_WAVEPACK', 'sfx');
+      }
+    }
+  }
+
+  const priority = { 'AUDIO_SYNTHDATA': 1, 'AUDIO_GAMEDATA': 2, 'AUDIO_SOUNDDATA': 3, 'AUDIO_WAVEPACK': 4 };
+  r.dataFiles.sort((a, b) => (priority[a.type] || 99) - (priority[b.type] || 99));
+}
+
+// ─── RENDER RESULTS ─────────────────────────────────────
+function renderResults(tool, res) {
+  document.getElementById(tool + '_cardResults').classList.remove('hidden');
+  document.getElementById(tool + '_cardGen').classList.remove('hidden');
+
+  let statsHTML = `<div class="stat stat-ok">✅ <strong>${res.length}</strong> resources</div>`;
+
+  if (tool === 'props') {
+    const totalYtyp = res.reduce((s, r) => s + r.ytypCount, 0);
+    const totalYdr = res.reduce((s, r) => s + r.ydrCount, 0);
+    statsHTML += `
+      <div class="stat stat-ytyp">🔷 <strong>${totalYtyp}</strong> .ytyp</div>
+      <div class="stat stat-ydr">🔶 <strong>${totalYdr}</strong> .ydr</div>
+    `;
+  } else {
+    const totalRel = res.reduce((s, r) => s + r.relCount, 0);
+    const totalAwc = res.reduce((s, r) => s + r.awcCount, 0);
+    const totalDat = res.reduce((s, r) => s + r.dataFiles.length, 0);
+    statsHTML += `
+      <div class="stat stat-rel">📄 <strong>${totalRel}</strong> .rel</div>
+      <div class="stat stat-awc">🎵 <strong>${totalAwc}</strong> .awc</div>
+      <div class="stat stat-dat">🧩 <strong>${totalDat}</strong> data_file</div>
+    `;
+  }
+
+  document.getElementById(tool + '_statsBar').innerHTML = statsHTML;
+
+  const list = document.getElementById(tool + '_resList');
+  if (!res.length) {
+    list.innerHTML = `<div class="empty">Nenhum resource válido encontrado.<br>Verifica se a pasta contém resources com fxmanifest.lua e os ficheiros esperados.</div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  state[tool].selSet.clear();
+  document.getElementById(tool + '_resultBox').classList.remove('show');
+  document.getElementById(tool + '_manifestPreview').style.display = 'none';
+  document.getElementById(tool + '_listPreview').style.display = 'none';
+
+  res.forEach((r, i) => {
+    const item = document.createElement('div');
+    item.className = 'res-item';
+    item.dataset.idx = i;
+    item.dataset.tool = tool;
+
+    let badgesHTML = '';
+    if (tool === 'props') {
+      if (r.ytypCount) badgesHTML += `<span class="badge badge-ytyp">🔷 ${r.ytypCount} ytyp</span>`;
+      if (r.ydrCount) badgesHTML += `<span class="badge badge-ydr">🔶 ${r.ydrCount} ydr</span>`;
+    } else {
+      if (r.relCount) badgesHTML += `<span class="badge badge-rel">📄 ${r.relCount} rel</span>`;
+      if (r.awcCount) badgesHTML += `<span class="badge badge-awc">🎵 ${r.awcCount} awc</span>`;
+      if (r.dataFiles.length) badgesHTML += `<span class="badge badge-dat">🧩 ${r.dataFiles.length} data</span>`;
+    }
+
+    item.innerHTML = `
+      <input type="checkbox" id="${tool}_cb-${i}" onchange="toggleOne('${tool}', ${i}, this.checked)">
+      <label class="res-name" for="${tool}_cb-${i}" title="${r.name}">${r.name}</label>
+      <div class="res-badges">${badgesHTML}</div>
+    `;
+    item.addEventListener('click', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') return;
+      const cb = document.getElementById(`${tool}_cb-${i}`);
+      cb.checked = !cb.checked;
+      toggleOne(tool, i, cb.checked);
+    });
+    list.appendChild(item);
+  });
+
+  updateSelCount(tool);
+}
+
+function toggleOne(tool, i, checked) {
+  if (checked) state[tool].selSet.add(i); else state[tool].selSet.delete(i);
+  const item = document.querySelector(`.res-item[data-idx="${i}"][data-tool="${tool}"]`);
+  if (item) item.classList.toggle('sel', checked);
+  updateSelCount(tool);
+  updateSelectAll(tool);
+  updateManifestPreview(tool);
+}
+
+function toggleAll(tool, checked) {
+  state[tool].resources.forEach((_, i) => {
+    const cb = document.getElementById(`${tool}_cb-${i}`);
+    if (cb) {
+      cb.checked = checked;
+      if (checked) state[tool].selSet.add(i); else state[tool].selSet.delete(i);
+      const item = document.querySelector(`.res-item[data-idx="${i}"][data-tool="${tool}"]`);
+      if (item) item.classList.toggle('sel', checked);
+    }
+  });
+  updateSelCount(tool);
+  updateManifestPreview(tool);
+}
+
+function updateSelectAll(tool) {
+  const sa = document.getElementById(tool + '_selAll');
+  if (!sa) return;
+  const total = state[tool].resources.length;
+  const sel = state[tool].selSet.size;
+  sa.checked = sel === total && total > 0;
+  sa.indeterminate = sel > 0 && sel < total;
+}
+
+function updateSelCount(tool) {
+  document.getElementById(tool + '_selCount').textContent = state[tool].selSet.size + ' selected';
+  updateGenBtnState(tool);
+}
+
+function getPackName(tool) {
+  return document.getElementById(tool + '_packName').value.trim().replace(/[^\w\-]/g, '_');
+}
+
+function onPackNameChange(tool) {
+  updateManifestPreview(tool);
+  updateGenBtnState(tool);
+}
+
+function updateGenBtnState(tool) {
+  const s = state[tool];
+  let canDo = s.selSet.size > 0;
+  if (s.mode === 'create') {
+    canDo = canDo && !!getPackName(tool) && !!s.outputDirHandle;
+  } else {
+    canDo = canDo && !!s.existingPackParsed;
+  }
+  document.getElementById(tool + '_genBtn').disabled = !canDo;
+}
+
+// ─── DESTINATION FOLDER ─────────────────────────────────
+async function selectOutputFolder(tool) {
+  if (!HAS_FS_ACCESS) { toast('O teu browser não suporta esta função. Usa Chrome ou Edge.', 'error'); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ id: tool + '-pack-output', mode: 'readwrite' });
+    state[tool].outputDirHandle = handle;
+    const el = document.getElementById(tool + '_outputPathDisplay');
+    el.textContent = '📁 ' + handle.name;
+    el.classList.remove('empty');
+    el.classList.add('set');
+    updateGenBtnState(tool);
+  } catch (err) {
+    if (err.name !== 'AbortError') toast('Erro ao escolher pasta: ' + err.message, 'error');
+  }
+}
+
+// ─── MANIFEST PREVIEW ───────────────────────────────────
+function updateManifestPreview(tool) {
+  const s = state[tool];
+  const packName = getPackName(tool);
+  const selected = [...s.selSet].sort().map(i => Object.assign({ idx: i }, s.resources[i]));
+  const preview = document.getElementById(tool + '_manifestPreview');
+  const ta = document.getElementById(tool + '_manifestTA');
+  const listPrev = document.getElementById(tool + '_listPreview');
+  const listTa = document.getElementById(tool + '_listTA');
+
+  if (!selected.length) {
+    preview.style.display = 'none';
+    listPrev.style.display = 'none';
+    return;
+  }
+
+  if (s.mode === 'create') {
+    if (!packName) {
+      preview.style.display = 'none';
+      listPrev.style.display = 'none';
+      return;
+    }
+    ta.value = tool === 'props' ? buildPropsManifest(selected) : buildSoundsManifest(selected);
+  } else {
+    if (!s.existingPackParsed) {
+      preview.style.display = 'none';
+      listPrev.style.display = 'none';
+      return;
+    }
+    ta.value = tool === 'props'
+      ? updatePropsManifest(s.existingPackParsed, selected)
+      : updateSoundsManifest(s.existingPackParsed, selected);
+  }
+  preview.style.display = 'block';
+
+  if (tool === 'props' && document.getElementById('props_genYdrList')?.checked) {
+    listTa.value = buildYdrList(selected, packName || 'pack');
+    listPrev.style.display = 'block';
+  } else if (tool === 'sounds' && document.getElementById('sounds_genSoundList')?.checked) {
+    listTa.value = buildSoundsList(selected, packName || 'pack');
+    listPrev.style.display = 'block';
+  } else {
+    listPrev.style.display = 'none';
+  }
+}
+
+// ─── PROPS MANIFEST ─────────────────────────────────────
+function buildPropsManifest(selected) {
+  const lines = [];
+  for (const r of selected) {
+    for (const file of r.files) {
+      const ext = file.relPath.toLowerCase().slice(file.relPath.toLowerCase().lastIndexOf('.'));
+      if (ext === '.ytyp') {
+        lines.push(`data_file 'DLC_ITYP_REQUEST' 'stream/${r.name}/${file.relPath}'`);
+      }
+    }
+  }
+  lines.sort();
+  return `fx_version "cerulean"\n\ngame "gta5"\n\nfiles {\n  'stream/*.ytyp',\n  'stream/**/*.ytyp',\n  'stream/**/**/*.ytyp',\n}\n\n${lines.join('\n')}\n`;
+}
+
+function updatePropsManifest(existing, newResources) {
+  const seen = new Set();
+  const existingLines = [];
+  for (const df of existing.dataFiles) {
+    const key = df.type + '::' + df.path.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      existingLines.push(`data_file '${df.type}' '${df.path}'`);
+    }
+  }
+
+  const newLines = [];
+  for (const r of newResources) {
+    for (const file of r.files) {
+      const ext = file.relPath.toLowerCase().slice(file.relPath.toLowerCase().lastIndexOf('.'));
+      if (ext === '.ytyp') {
+        const path = `stream/${r.name}/${file.relPath}`;
+        const key = `DLC_ITYP_REQUEST::${path.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          newLines.push(`data_file 'DLC_ITYP_REQUEST' '${path}'`);
+        }
+      }
+    }
+  }
+
+  const allData = [...existingLines, ...newLines].sort();
+
+  return `fx_version "${existing.fxVersion}"\n\ngame "${existing.game}"\n\n${existing.filesBlock}\n\n${allData.join('\n')}\n`;
+}
+
+function buildYdrList(selected, packName) {
+  const grouped = {};
+  for (const r of selected) {
+    for (const file of r.files) {
+      if (file.name.toLowerCase().endsWith('.ydr')) {
+        const ydrName = file.name.replace(/\.ydr$/i, '');
+        if (!grouped[r.name]) grouped[r.name] = [];
+        grouped[r.name].push(ydrName);
+      }
+    }
+  }
+  let out = '';
+  Object.keys(grouped).sort().forEach(folder => {
+    out += `-- ${folder}\n`;
+    grouped[folder].sort().forEach(n => { out += `"${n}",\n`; });
+    out += '\n';
+  });
+  return out.trim() || '-- No .ydr file found in the pack.';
+}
+
+// ─── SOUNDS MANIFEST ────────────────────────────────────
+function buildSoundsManifest(selected) {
+  const useComments = document.getElementById('sounds_addComments').checked;
+  const seenData = new Set();
+  const blocks = [];
+  const allLines = [];
+
+  for (const r of selected) {
+    const entries = [];
+    for (const df of r.dataFiles) {
+      const key = df.type + '::' + df.path.toLowerCase();
+      if (!seenData.has(key)) {
+        seenData.add(key);
+        entries.push(`data_file "${df.type}" "${df.path}"`);
+      }
+    }
+    if (entries.length) {
+      if (useComments) blocks.push(`-- ${r.name}\n${entries.join('\n')}`);
+      else allLines.push(...entries);
+    }
+  }
+
+  const dataSection = useComments ? blocks.join('\n') : allLines.join('\n');
+
+  return `fx_version "cerulean"
+game "gta5"
+
+files {
+    "audioconfig/*.rel",
+    "sfx/**/*.awc",
+}
+
+${dataSection}
+`;
+}
+
+function updateSoundsManifest(existing, newResources) {
+  const useComments = document.getElementById('sounds_addComments')?.checked ?? true;
+
+  const seenKeys = new Set();
+  const existingLines = [];
+  for (const df of existing.dataFiles) {
+    const key = df.type + '::' + df.path.toLowerCase();
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      existingLines.push(`data_file "${df.type}" "${df.path}"`);
+    }
+  }
+
+  const newBlocks = [];
+  for (const r of newResources) {
+    const entries = [];
+    for (const df of r.dataFiles) {
+      const key = df.type + '::' + df.path.toLowerCase();
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        entries.push(`data_file "${df.type}" "${df.path}"`);
+      }
+    }
+    if (entries.length) {
+      if (useComments) newBlocks.push(`-- ${r.name}\n${entries.join('\n')}`);
+      else newBlocks.push(entries.join('\n'));
+    }
+  }
+
+  let dataSection = existingLines.join('\n');
+  if (newBlocks.length) {
+    if (dataSection) dataSection += '\n\n';
+    dataSection += newBlocks.join('\n\n');
+  }
+
+  return `fx_version "${existing.fxVersion}"
+game "${existing.game}"
+
+${existing.filesBlock}
+
+${dataSection}
+`;
+}
+
+function buildSoundsList(selected, packName) {
+  let out = `-- Lista de Sons — ${packName}\n\n`;
+  for (const r of selected) {
+    out += `-- ==========================================\n`;
+    out += `-- Resource: ${r.name}\n`;
+    out += `-- ==========================================\n`;
+    if (r.dataFiles.length) {
+      for (const df of r.dataFiles) out += `data_file "${df.type}" "${df.path}"\n`;
+    } else {
+      out += `-- (sem data_file declarado)\n`;
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+// ─── COPY BUTTONS ───────────────────────────────────────
+function copyManifest(tool) {
+  const text = document.getElementById(tool + '_manifestTA').value;
+  copyText(text, 'Manifest copiado!');
+}
+
+function copyList(tool) {
+  const text = document.getElementById(tool + '_listTA').value;
+  if (!text.trim()) { toast('Nada para copiar.', 'error'); return; }
+  copyText(text, 'Lista copiada!');
+}
+
+function copyText(text, okMsg) {
+  navigator.clipboard.writeText(text).then(() => toast(okMsg, 'success')).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast(okMsg, 'success');
+  });
+}
+
+// ─── DISK WRITING HELPERS ───────────────────────────────
+async function ensureDirPath(rootHandle, segments) {
+  let handle = rootHandle;
+  for (const seg of segments) {
+    if (!seg) continue;
+    handle = await handle.getDirectoryHandle(seg, { create: true });
+  }
+  return handle;
+}
+
+async function writeFile(dirHandle, fileName, dataOrBlob) {
+  const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(dataOrBlob);
+  await writable.close();
+}
+
+// ─── DUPLICATE DETECTION ────────────────────────────────
+function findDuplicates(tool, selected) {
+  const map = new Map();
+  selected.forEach(r => {
+    r.files.forEach(f => {
+      const key = (tool === 'props' ? r.name + '/' + f.relPath : f.relPath).toLowerCase();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push({ idx: r.idx, resName: r.name, relPath: f.relPath, fileName: f.name });
+    });
+  });
+  const dups = [];
+  map.forEach((occurrences, key) => {
+    const distinctRes = new Set(occurrences.map(o => o.idx));
+    if (distinctRes.size > 1) dups.push({ key, occurrences });
+  });
+  dups.sort((a, b) => a.key.localeCompare(b.key));
+  return dups;
+}
+
+function showDuplicateModal(dups) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('dupModal');
+    const body = document.getElementById('dupModalBody');
+    body.innerHTML = '';
+
+    dups.forEach((d, gi) => {
+      const group = document.createElement('div');
+      group.className = 'dup-group';
+      const head = document.createElement('div');
+      head.className = 'dup-file';
+      head.innerHTML = `📄 ${d.key} <span class="dup-count">(${d.occurrences.length}x)</span>`;
+      group.appendChild(head);
+
+      d.occurrences.forEach((o, oi) => {
+        const row = document.createElement('label');
+        row.className = 'dup-option';
+        row.innerHTML = `
+          <input type="radio" name="dup-${gi}" value="${o.idx}" ${oi === 0 ? 'checked' : ''}>
+          <span>${o.resName}</span>
+          <span class="dup-path">${o.relPath}</span>
+        `;
+        group.appendChild(row);
+      });
+      body.appendChild(group);
+    });
+
+    document.getElementById('dupCount').textContent = dups.length;
+    overlay.classList.add('show');
+
+    const confirmBtn = document.getElementById('dupConfirmBtn');
+    const cancelBtn = document.getElementById('dupCancelBtn');
+
+    function cleanup() {
+      overlay.classList.remove('show');
+      confirmBtn.removeEventListener('click', onConfirm);
+      cancelBtn.removeEventListener('click', onCancel);
+    }
+    function onConfirm() {
+      const selections = {};
+      dups.forEach((d, gi) => {
+        const checked = body.querySelector(`input[name="dup-${gi}"]:checked`);
+        selections[d.key] = checked ? Number(checked.value) : d.occurrences[0].idx;
+      });
+      cleanup();
+      resolve(selections);
+    }
+    function onCancel() { cleanup(); resolve(null); }
+    confirmBtn.addEventListener('click', onConfirm);
+    cancelBtn.addEventListener('click', onCancel);
+  });
+}
+
+// ─── CONFLICT DETECTION ─────────────────────────────────
+function findConflicts(tool, selected, excludeSet, existingFiles) {
+  const conflicts = [];
+  for (const r of selected) {
+    for (const f of r.files) {
+      if (excludeSet.has(r.idx + '::' + f.relPath)) continue;
+      const targetPath = tool === 'props' ? `stream/${r.name}/${f.relPath}` : f.relPath;
+      if (existingFiles.has(targetPath.toLowerCase())) {
+        conflicts.push({
+          resName: r.name,
+          resIdx: r.idx,
+          relPath: f.relPath,
+          targetPath,
+          fileName: f.name
+        });
+      }
+    }
+  }
+  conflicts.sort((a, b) => a.targetPath.localeCompare(b.targetPath));
+  return conflicts;
+}
+
+function showConflictModal(conflicts) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('conflictModal');
+    const body = document.getElementById('conflictModalBody');
+    body.innerHTML = '';
+
+    conflicts.forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'conflict-row';
+      row.innerHTML = `
+        <div class="conflict-file">📄 ${c.targetPath}</div>
+        <div class="conflict-source">do resource: <strong>${c.resName}</strong></div>
+        <label class="conflict-option">
+          <input type="radio" name="conflict-${i}" value="skip" checked>
+          <span>Ignorar (manter o existente no pack)</span>
+        </label>
+        <label class="conflict-option">
+          <input type="radio" name="conflict-${i}" value="replace">
+          <span>Substituir pelo novo ficheiro</span>
+        </label>
+      `;
+      body.appendChild(row);
+    });
+
+    document.getElementById('conflictCount').textContent = conflicts.length;
+    overlay.classList.add('show');
+
+    const confirmBtn = document.getElementById('conflictConfirmBtn');
+    const cancelBtn = document.getElementById('conflictCancelBtn');
+
+    function cleanup() {
+      overlay.classList.remove('show');
+      confirmBtn.removeEventListener('click', onConfirm);
+      cancelBtn.removeEventListener('click', onCancel);
+    }
+    function onConfirm() {
+      const choices = {};
+      conflicts.forEach((c, i) => {
+        const checked = body.querySelector(`input[name="conflict-${i}"]:checked`);
+        choices[c.resIdx + '::' + c.relPath] = checked ? checked.value : 'skip';
+      });
+      cleanup();
+      resolve(choices);
+    }
+    function onCancel() { cleanup(); resolve(null); }
+    confirmBtn.addEventListener('click', onConfirm);
+    cancelBtn.addEventListener('click', onCancel);
+  });
+}
+
+// ─── MAIN ACTION ────────────────────────────────────────
+async function generateAction(tool) {
+  if (state[tool].mode === 'create') return generateCreatePack(tool);
+  return generateAppendPack(tool);
+}
+
+// ─── CREATE PACK ────────────────────────────────────────
+async function generateCreatePack(tool) {
+  if (!HAS_FS_ACCESS) { toast('O teu browser não suporta esta função. Usa Chrome ou Edge.', 'error'); return; }
+
+  const s = state[tool];
+  const packName = getPackName(tool);
+  if (!packName) { toast('Introduz um nome para o pack!', 'error'); return; }
+  if (!s.selSet.size) { toast('Seleciona pelo menos um resource!', 'error'); return; }
+  if (!s.outputDirHandle) { toast('Escolhe a pasta de destino!', 'error'); return; }
+
+  const selected = [...s.selSet].sort().map(i => Object.assign({ idx: i }, s.resources[i]));
+
+  const dups = findDuplicates(tool, selected);
+  const excludeSet = new Set();
+  if (dups.length) {
+    const selections = await showDuplicateModal(dups);
+    if (!selections) { toast('Operação cancelada.', 'info'); return; }
+    dups.forEach(d => {
+      const keepIdx = selections[d.key];
+      d.occurrences.forEach(o => {
+        if (o.idx !== keepIdx) excludeSet.add(o.idx + '::' + o.relPath);
+      });
+    });
+  }
+
+  const deleteOriginals = document.getElementById(tool + '_deleteOriginals').checked;
+  if (deleteOriginals) {
+    const ok = confirm(`Tens a certeza? As pastas dos ${s.selSet.size} resources selecionados serão apagadas da origem. Ação permanente.`);
+    if (!ok) return;
+  }
+
+  const genList = tool === 'props'
+    ? document.getElementById('props_genYdrList').checked
+    : document.getElementById('sounds_genSoundList').checked;
+
+  const btn = document.getElementById(tool + '_genBtn');
+  const progWrap = document.getElementById(tool + '_progressWrap');
+  const progFill = document.getElementById(tool + '_progressFill');
+  const progLbl = document.getElementById(tool + '_progressLabel');
+  const resultBox = document.getElementById(tool + '_resultBox');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Creating pack...';
+  progWrap.style.display = 'block';
+  resultBox.classList.remove('show');
+
+  await new Promise(r => setTimeout(r, 20));
+
+  try {
+    if ((await s.outputDirHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+      const perm = await s.outputDirHandle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') throw new Error('Permissão de escrita negada.');
+    }
+
+    const packDirHandle = await s.outputDirHandle.getDirectoryHandle(packName, { create: true });
+
+    const totalFiles = selected.reduce((acc, r) =>
+      acc + r.files.filter(f => !excludeSet.has(r.idx + '::' + f.relPath)).length, 0);
+
+    let done = 0, skippedDup = 0;
+
+    for (const r of selected) {
+      progLbl.textContent = `A copiar: ${r.name}...`;
+
+      for (const f of r.files) {
+        if (excludeSet.has(r.idx + '::' + f.relPath)) { skippedDup++; continue; }
+
+        const relParts = f.relPath.split('/');
+        const fileName = relParts.pop();
+
+        const destParts = tool === 'props'
+          ? ['stream', r.name, ...relParts]
+          : relParts;
+
+        const destDirHandle = await ensureDirPath(packDirHandle, destParts);
+        const file = await f.handle.getFile();
+        await writeFile(destDirHandle, fileName, file);
+
+        done++;
+        if (totalFiles > 0) progFill.style.width = Math.round((done / totalFiles) * 90) + '%';
+        if (done % 20 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+    }
+
+    progLbl.textContent = 'A gerar fxmanifest.lua...';
+    const manifest = tool === 'props' ? buildPropsManifest(selected) : buildSoundsManifest(selected);
+    await writeFile(packDirHandle, 'fxmanifest.lua', manifest);
+    progFill.style.width = '92%';
+
+    if (genList) {
+      progLbl.textContent = 'A gerar lista...';
+      if (tool === 'props') {
+        const listText = buildYdrList(selected, packName);
+        await writeFile(packDirHandle, 'lista_ydr.lua', listText);
+        document.getElementById('props_listTA').value = listText;
+        document.getElementById('props_listPreview').style.display = 'block';
+      } else {
+        const listText = buildSoundsList(selected, packName);
+        await writeFile(packDirHandle, 'lista_sons.lua', listText);
+        document.getElementById('sounds_listTA').value = listText;
+        document.getElementById('sounds_listPreview').style.display = 'block';
+      }
+    }
+    progFill.style.width = '95%';
+
+    const deleteWarnings = [];
+    if (deleteOriginals && s.sourceDirHandle) {
+      progLbl.textContent = 'A apagar resources originais...';
+      if ((await s.sourceDirHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+        await s.sourceDirHandle.requestPermission({ mode: 'readwrite' });
+      }
+      for (const r of selected) {
+        try { await s.sourceDirHandle.removeEntry(r.name, { recursive: true }); }
+        catch (err) { deleteWarnings.push(`Erro ao apagar ${r.name}: ${err.message}`); }
+      }
+    }
+
+    progFill.style.width = '100%';
+    progLbl.textContent = 'Concluído!';
+
+    document.getElementById(tool + '_resultPath').textContent = '📁 ' + s.outputDirHandle.name + ' / ' + packName;
+    document.getElementById(tool + '_resultHint').textContent = 'Pack criado com sucesso na pasta escolhida.';
+    resultBox.classList.add('show');
+
+    let msg = `✅ Pack "${packName}" criado! ${selected.length} resources`;
+    if (skippedDup) msg += `, ${skippedDup} duplicado(s) ignorado(s)`;
+    if (genList) msg += ', lista gerada';
+    if (deleteOriginals) msg += deleteWarnings.length ? ` (⚠️ ${deleteWarnings.length} avisos)` : ', originais apagados';
+    toast(msg, deleteWarnings.length ? 'info' : 'success');
+    deleteWarnings.forEach(w => console.warn(w));
+
+    setTimeout(() => { progWrap.style.display = 'none'; progFill.style.width = '0%'; }, 3000);
+  } catch (err) {
+    toast('Erro ao criar pack: ' + err.message, 'error');
+    console.error(err);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg> <span id="' + tool + '_genBtnLabel">Create Pack</span>';
+  document.getElementById(tool + '_genBtnLabel').textContent = 'Create Pack';
+  updateGenBtnState(tool);
+}
+
+// ─── APPEND TO EXISTING PACK ────────────────────────────
+async function generateAppendPack(tool) {
+  if (!HAS_FS_ACCESS) { toast('O teu browser não suporta esta função. Usa Chrome ou Edge.', 'error'); return; }
+
+  const s = state[tool];
+  if (!s.existingPackParsed) { toast('Seleciona primeiro o pack existente!', 'error'); return; }
+  if (!s.selSet.size) { toast('Seleciona pelo menos um resource!', 'error'); return; }
+
+  const selected = [...s.selSet].sort().map(i => Object.assign({ idx: i }, s.resources[i]));
+
+  const dups = findDuplicates(tool, selected);
+  const excludeSet = new Set();
+  if (dups.length) {
+    const selections = await showDuplicateModal(dups);
+    if (!selections) { toast('Operação cancelada.', 'info'); return; }
+    dups.forEach(d => {
+      const keepIdx = selections[d.key];
+      d.occurrences.forEach(o => {
+        if (o.idx !== keepIdx) excludeSet.add(o.idx + '::' + o.relPath);
+      });
+    });
+  }
+
+  const conflicts = findConflicts(tool, selected, excludeSet, s.existingPackParsed.allFiles);
+  const replaceSet = new Set();
+  if (conflicts.length) {
+    const choices = await showConflictModal(conflicts);
+    if (!choices) { toast('Operação cancelada.', 'info'); return; }
+    conflicts.forEach(c => {
+      const key = c.resIdx + '::' + c.relPath;
+      if (choices[key] === 'replace') replaceSet.add(key);
+    });
+  }
+
+  const deleteOriginals = document.getElementById(tool + '_deleteOriginals').checked;
+  if (deleteOriginals) {
+    const ok = confirm(`Tens a certeza? As pastas dos ${s.selSet.size} resources selecionados serão apagadas da origem. Ação permanente.`);
+    if (!ok) return;
+  }
+
+  const btn = document.getElementById(tool + '_genBtn');
+  const progWrap = document.getElementById(tool + '_progressWrap');
+  const progFill = document.getElementById(tool + '_progressFill');
+  const progLbl = document.getElementById(tool + '_progressLabel');
+  const resultBox = document.getElementById(tool + '_resultBox');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> A adicionar...';
+  progWrap.style.display = 'block';
+  resultBox.classList.remove('show');
+
+  await new Promise(r => setTimeout(r, 20));
+
+  try {
+    if ((await s.existingPackHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+      const perm = await s.existingPackHandle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') throw new Error('Permissão de escrita negada no pack existente.');
+    }
+
+    const conflictKeySet = new Set();
+    conflicts.forEach(c => {
+      const key = c.resIdx + '::' + c.relPath;
+      if (!replaceSet.has(key)) conflictKeySet.add(key);
+    });
+
+    const totalFiles = selected.reduce((acc, r) =>
+      acc + r.files.filter(f =>
+        !excludeSet.has(r.idx + '::' + f.relPath) &&
+        !conflictKeySet.has(r.idx + '::' + f.relPath)
+      ).length, 0);
+
+    let done = 0, skippedDup = 0, skippedConflict = 0, replaced = 0;
+
+    for (const r of selected) {
+      progLbl.textContent = `A adicionar: ${r.name}...`;
+
+      for (const f of r.files) {
+        const resKey = r.idx + '::' + f.relPath;
+        if (excludeSet.has(resKey)) { skippedDup++; continue; }
+        if (conflictKeySet.has(resKey)) { skippedConflict++; continue; }
+
+        const isReplacing = replaceSet.has(resKey);
+        const relParts = f.relPath.split('/');
+        const fileName = relParts.pop();
+
+        const destParts = tool === 'props'
+          ? ['stream', r.name, ...relParts]
+          : relParts;
+
+        const destDirHandle = await ensureDirPath(s.existingPackHandle, destParts);
+        const file = await f.handle.getFile();
+        await writeFile(destDirHandle, fileName, file);
+
+        if (isReplacing) replaced++;
+        done++;
+        if (totalFiles > 0) progFill.style.width = Math.round((done / totalFiles) * 90) + '%';
+        if (done % 20 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+    }
+
+    progLbl.textContent = 'A atualizar fxmanifest.lua...';
+    const newManifest = tool === 'props'
+      ? updatePropsManifest(s.existingPackParsed, selected)
+      : updateSoundsManifest(s.existingPackParsed, selected);
+    await writeFile(s.existingPackHandle, 'fxmanifest.lua', newManifest);
+
+    s.existingPackParsed.manifestText = newManifest;
+    s.existingPackParsed.dataFiles = parseDataFiles(newManifest);
+    s.existingPackParsed.allFiles = await listAllFiles(s.existingPackHandle);
+    renderExistingPackInfo(tool);
+
+    progFill.style.width = '95%';
+
+    const deleteWarnings = [];
+    if (deleteOriginals && s.sourceDirHandle) {
+      progLbl.textContent = 'A apagar resources originais...';
+      if ((await s.sourceDirHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+        await s.sourceDirHandle.requestPermission({ mode: 'readwrite' });
+      }
+      for (const r of selected) {
+        try { await s.sourceDirHandle.removeEntry(r.name, { recursive: true }); }
+        catch (err) { deleteWarnings.push(`Erro ao apagar ${r.name}: ${err.message}`); }
+      }
+    }
+
+    progFill.style.width = '100%';
+    progLbl.textContent = 'Concluído!';
+
+    document.getElementById(tool + '_resultPath').textContent = '📁 ' + s.existingPackParsed.packName + ' (pack existente)';
+    document.getElementById(tool + '_resultHint').textContent = 'Os resources foram adicionados ao pack e o fxmanifest.lua foi atualizado.';
+    resultBox.classList.add('show');
+
+    let msg = `✅ ${selected.length} resource(s) adicionado(s) a "${s.existingPackParsed.packName}"`;
+    if (skippedDup) msg += `, ${skippedDup} duplicado(s) ignorado(s)`;
+    if (skippedConflict) msg += `, ${skippedConflict} conflito(s) mantido(s)`;
+    if (replaced) msg += `, ${replaced} substituído(s)`;
+    if (deleteOriginals) msg += deleteWarnings.length ? ` (⚠️ ${deleteWarnings.length} avisos)` : ', originais apagados';
+    toast(msg, deleteWarnings.length ? 'info' : 'success');
+    deleteWarnings.forEach(w => console.warn(w));
+
+    setTimeout(() => { progWrap.style.display = 'none'; progFill.style.width = '0%'; }, 3000);
+  } catch (err) {
+    toast('Erro ao adicionar ao pack: ' + err.message, 'error');
+    console.error(err);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg> <span id="' + tool + '_genBtnLabel">Adicionar ao Pack</span>';
+  document.getElementById(tool + '_genBtnLabel').textContent = 'Adicionar ao Pack';
+  updateGenBtnState(tool);
+}
+
+// ─── TOAST ──────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type}`;
+  setTimeout(() => el.classList.add('show'), 10);
+  setTimeout(() => el.classList.remove('show'), 4200);
+}
+</script>
+</body>
+</html>
