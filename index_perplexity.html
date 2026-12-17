@@ -1,0 +1,1569 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Menu System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --sidebar-width: 280px;
+            --sidebar-collapsed: 70px;
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent-color: #6366f1;
+            --hover-color: #3730a3;
+            --border-color: #404040;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR STYLES */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-primary);
+            border-right: 1px solid var(--border-color);
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1000;
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 80px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .sidebar.collapsed .logo span {
+            display: none;
+        }
+
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* SEARCH BAR */
+        .search-container {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 40px 10px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            color: var(--text-secondary);
+            pointer-events: none;
+        }
+
+        .sidebar.collapsed .search-container {
+            padding: 16px 8px;
+        }
+
+        .sidebar.collapsed .search-input {
+            padding: 10px;
+            text-align: center;
+        }
+
+        /* MENU SECTIONS */
+        .menu-section {
+            padding: 16px 12px 8px;
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            padding: 0 8px;
+        }
+
+        .sidebar.collapsed .section-title {
+            display: none;
+        }
+
+        /* MENU ITEMS */
+        .menu-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .menu-item {
+            position: relative;
+            margin: 2px 8px;
+        }
+
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+            gap: 12px;
+            position: relative;
+        }
+
+        .menu-link:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .menu-link.active {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .menu-icon {
+            min-width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .menu-text {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar.collapsed .menu-text {
+            display: none;
+        }
+
+        .menu-arrow {
+            transition: transform 0.2s;
+            font-size: 12px;
+        }
+
+        .menu-item.expanded .menu-arrow {
+            transform: rotate(90deg);
+        }
+
+        .sidebar.collapsed .menu-arrow {
+            display: none;
+        }
+
+        /* SUBMENU */
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            margin-left: 20px;
+        }
+
+        .submenu.expanded {
+            max-height: 500px;
+        }
+
+        .sidebar.collapsed .submenu {
+            display: none;
+        }
+
+        .submenu-item {
+            margin: 2px 0;
+        }
+
+        .submenu-link {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-size: 13px;
+            gap: 8px;
+        }
+
+        .submenu-link:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .submenu-link.active {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        /* ACTION BUTTONS */
+        .menu-actions {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+            gap: 4px;
+        }
+
+        .menu-item:hover .menu-actions {
+            display: flex;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            padding: 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* CONTENT AREA */
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+        }
+
+        .content-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .content-body {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .content-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: var(--border-color);
+        }
+
+        /* CONTROLS */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .control-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .control-btn:hover {
+            background: var(--bg-secondary);
+            border-color: var(--accent-color);
+        }
+
+        .control-btn.active {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+
+        /* FOOTER */
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .footer-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .sidebar.collapsed .footer-item span {
+            display: none;
+        }
+
+        /* TOOLTIP */
+        .tooltip {
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            margin-left: 12px;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .sidebar.collapsed .menu-item:hover .tooltip {
+            opacity: 1;
+        }
+
+        /* MODALS */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 24px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 4px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--hover-color);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        /* DRAG AND DROP */
+        .menu-item.dragging {
+            opacity: 0.5;
+        }
+
+        .menu-item.drag-over {
+            border-left: 3px solid var(--accent-color);
+        }
+
+        /* LOADING */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                height: 100%;
+                z-index: 1001;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .content-area {
+                width: 100%;
+            }
+        }
+
+        /* SCROLLBAR */
+        .menu-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .menu-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .menu-list::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .menu-list::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* NOTIFICATIONS */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            z-index: 3000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: var(--danger-color);
+        }
+
+        .notification.warning {
+            background: var(--warning-color);
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <!-- Header -->
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-cube"></i>
+                    <span>MenuSystem</span>
+                </div>
+                <button class="toggle-btn" id="toggleSidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+
+            <!-- Search -->
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" class="search-input" placeholder="Buscar..." id="searchInput">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+
+            <!-- Menu -->
+            <div class="menu-list" id="menuList">
+                <!-- Favoritos -->
+                <div class="menu-section">
+                    <div class="section-title">Favoritos</div>
+                    <div id="favoritesList"></div>
+                </div>
+
+                <!-- Recentes -->
+                <div class="menu-section">
+                    <div class="section-title">Recentes</div>
+                    <div id="recentsList"></div>
+                </div>
+
+                <!-- Categorias -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        Categorias
+                        <button class="action-btn" onclick="showAddCategoryModal()" title="Adicionar Categoria">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="categoriesList"></div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="sidebar-footer">
+                <div class="footer-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Configurações</span>
+                </div>
+                <div class="footer-item">
+                    <i class="fas fa-moon" id="themeToggle" style="cursor: pointer;"></i>
+                    <span>Tema</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTENT AREA -->
+        <main class="content-area">
+            <!-- Header -->
+            <div class="content-header">
+                <div class="breadcrumb" id="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>Início</span>
+                </div>
+                <div class="controls">
+                    <button class="control-btn" id="editModeBtn" onclick="toggleEditMode()">
+                        <i class="fas fa-edit"></i> Editar
+                    </button>
+                    <button class="control-btn" onclick="exportConfig()">
+                        <i class="fas fa-download"></i> Exportar
+                    </button>
+                    <button class="control-btn" onclick="importConfig()">
+                        <i class="fas fa-upload"></i> Importar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Body -->
+            <div class="content-body" id="contentBody">
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-folder-open"></i>
+                    </div>
+                    <h3>Bem-vindo ao Menu System</h3>
+                    <p>Selecione uma categoria no menu lateral para começar</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <!-- Add/Edit Category Modal -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="categoryModalTitle">Adicionar Categoria</h3>
+                <button class="close-btn" onclick="hideCategoryModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="categoryForm">
+                <div class="form-group">
+                    <label class="form-label">Nome da Categoria</label>
+                    <input type="text" class="form-input" id="categoryName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ícone (Font Awesome)</label>
+                    <input type="text" class="form-input" id="categoryIcon" placeholder="fas fa-folder">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Arquivo HTML (opcional)</label>
+                    <input type="text" class="form-input" id="categoryFile" placeholder="caminho/arquivo.html">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Categoria Pai (opcional)</label>
+                    <select class="form-input" id="parentCategory">
+                        <option value="">Nenhuma (Categoria Principal)</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="hideCategoryModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- File Import Modal -->
+    <div class="modal" id="importModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Importar Configurações</h3>
+                <button class="close-btn" onclick="hideImportModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Selecionar arquivo JSON</label>
+                <input type="file" class="form-input" id="importFile" accept=".json">
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="hideImportModal()">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="processImport()">Importar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="hiddenFileInput" style="display: none;" accept=".json">
+
+    <script>
+        // GLOBAL VARIABLES
+        let menuData = {
+            categories: [],
+            favorites: [],
+            recent: [],
+            settings: {
+                theme: 'dark',
+                sidebarCollapsed: false,
+                editMode: false
+            }
+        };
+
+        let currentCategory = null;
+        let currentFile = null;
+        let editingCategory = null;
+        let fileCache = new Map();
+
+        // INITIALIZATION
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            initializeEventListeners();
+            renderMenu();
+            applyTheme();
+        });
+
+        function initializeEventListeners() {
+            // Sidebar toggle
+            document.getElementById('toggleSidebar').addEventListener('click', toggleSidebar);
+            
+            // Search
+            document.getElementById('searchInput').addEventListener('input', handleSearch);
+            document.getElementById('searchInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Category form
+            document.getElementById('categoryForm').addEventListener('submit', handleCategorySubmit);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+
+            // Window resize
+            window.addEventListener('resize', handleResize);
+        }
+
+        // DATA MANAGEMENT
+        function loadData() {
+            const saved = localStorage.getItem('menuSystemData');
+            if (saved) {
+                menuData = { ...menuData, ...JSON.parse(saved) };
+            } else {
+                // Default data
+                menuData.categories = [
+                    {
+                        id: 1,
+                        name: 'Projetos',
+                        icon: 'fas fa-folder',
+                        file: null,
+                        parentId: null,
+                        children: [
+                            { id: 11, name: 'Projeto A', icon: 'fas fa-file', file: 'projeto-a.html', parentId: 1 },
+                            { id: 12, name: 'Projeto B', icon: 'fas fa-file', file: 'projeto-b.html', parentId: 1 }
+                        ]
+                    },
+                    {
+                        id: 2,
+                        name: 'Documentação',
+                        icon: 'fas fa-book',
+                        file: 'docs.html',
+                        parentId: null,
+                        children: []
+                    },
+                    {
+                        id: 3,
+                        name: 'Ferramentas',
+                        icon: 'fas fa-tools',
+                        file: null,
+                        parentId: null,
+                        children: [
+                            { id: 31, name: 'Calculadora', icon: 'fas fa-calculator', file: 'calc.html', parentId: 3 },
+                            { id: 32, name: 'Editor', icon: 'fas fa-edit', file: 'editor.html', parentId: 3 }
+                        ]
+                    }
+                ];
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('menuSystemData', JSON.stringify(menuData));
+        }
+
+        // UI RENDERING
+        function renderMenu() {
+            renderCategories();
+            renderFavorites();
+            renderRecents();
+            updateParentCategoryOptions();
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categoriesList');
+            container.innerHTML = '';
+
+            menuData.categories.forEach(category => {
+                if (!category.parentId) {
+                    container.appendChild(createCategoryElement(category));
+                }
+            });
+        }
+
+        function createCategoryElement(category) {
+            const item = document.createElement('div');
+            item.className = 'menu-item';
+            item.dataset.categoryId = category.id;
+            item.draggable = menuData.settings.editMode;
+
+            const hasChildren = category.children && category.children.length > 0;
+            const isExpanded = category.expanded || false;
+
+            item.innerHTML = `
+                <div class="menu-link" onclick="handleCategoryClick(${category.id})">
+                    <i class="menu-icon ${category.icon}"></i>
+                    <span class="menu-text">${category.name}</span>
+                    ${hasChildren ? `<i class="menu-arrow fas fa-chevron-right"></i>` : ''}
+                    <div class="menu-actions">
+                        <button class="action-btn" onclick="addToFavorites(${category.id}, event)" title="Favoritar">
+                            <i class="fas fa-star"></i>
+                        </button>
+                        <button class="action-btn" onclick="editCategory(${category.id}, event)" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="action-btn" onclick="deleteCategory(${category.id}, event)" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="tooltip">${category.name}</div>
+            `;
+
+            if (hasChildren) {
+                const submenu = document.createElement('div');
+                submenu.className = `submenu ${isExpanded ? 'expanded' : ''}`;
+                
+                category.children.forEach(child => {
+                    const childItem = document.createElement('div');
+                    childItem.className = 'submenu-item';
+                    childItem.innerHTML = `
+                        <div class="submenu-link" onclick="handleCategoryClick(${child.id})">
+                            <i class="fas fa-circle" style="font-size: 6px;"></i>
+                            <span>${child.name}</span>
+                        </div>
+                    `;
+                    submenu.appendChild(childItem);
+                });
+
+                item.appendChild(submenu);
+                
+                if (isExpanded) {
+                    item.classList.add('expanded');
+                }
+            }
+
+            // Drag and drop events
+            if (menuData.settings.editMode) {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragend', handleDragEnd);
+            }
+
+            return item;
+        }
+
+        function renderFavorites() {
+            const container = document.getElementById('favoritesList');
+            container.innerHTML = '';
+
+            menuData.favorites.forEach(favId => {
+                const category = findCategoryById(favId);
+                if (category) {
+                    const item = document.createElement('div');
+                    item.className = 'menu-item';
+                    item.innerHTML = `
+                        <div class="menu-link" onclick="handleCategoryClick(${category.id})">
+                            <i class="menu-icon ${category.icon}"></i>
+                            <span class="menu-text">${category.name}</span>
+                            <button class="action-btn" onclick="removeFromFavorites(${category.id}, event)" title="Remover dos Favoritos">
+                                <i class="fas fa-heart-broken"></i>
+                            </button>
+                        </div>
+                        <div class="tooltip">${category.name}</div>
+                    `;
+                    container.appendChild(item);
+                }
+            });
+        }
+
+        function renderRecents() {
+            const container = document.getElementById('recentsList');
+            container.innerHTML = '';
+
+            menuData.recent.slice(0, 5).forEach(recentItem => {
+                const category = findCategoryById(recentItem.id);
+                if (category) {
+                    const item = document.createElement('div');
+                    item.className = 'menu-item';
+                    item.innerHTML = `
+                        <div class="menu-link" onclick="handleCategoryClick(${category.id})">
+                            <i class="menu-icon ${category.icon}"></i>
+                            <span class="menu-text">${category.name}</span>
+                            <small style="font-size: 10px; opacity: 0.7;">${formatDate(recentItem.timestamp)}</small>
+                        </div>
+                        <div class="tooltip">${category.name} - ${formatDate(recentItem.timestamp)}</div>
+                    `;
+                    container.appendChild(item);
+                }
+            });
+        }
+
+        // CATEGORY MANAGEMENT
+        function handleCategoryClick(categoryId) {
+            const category = findCategoryById(categoryId);
+            if (!category) return;
+
+            // Toggle expansion for categories with children
+            if (category.children && category.children.length > 0 && !category.file) {
+                toggleCategoryExpansion(categoryId);
+                return;
+            }
+
+            // Load content if category has a file
+            if (category.file) {
+                loadContent(category);
+                addToRecents(categoryId);
+                updateBreadcrumb(category);
+                setActiveCategory(categoryId);
+            }
+        }
+
+        function toggleCategoryExpansion(categoryId) {
+            const category = findCategoryById(categoryId);
+            if (!category) return;
+
+            category.expanded = !category.expanded;
+            saveData();
+            renderCategories();
+        }
+
+        function loadContent(category) {
+            const contentBody = document.getElementById('contentBody');
+            
+            // Show loading
+            contentBody.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Carregando ${category.name}...</p>
+                </div>
+            `;
+
+            // Check cache first
+            if (fileCache.has(category.file)) {
+                displayContent(fileCache.get(category.file), category);
+                return;
+            }
+
+            // Simulate file loading (replace with actual file loading logic)
+            setTimeout(() => {
+                // Check if file exists (this would be replaced with actual file checking)
+                const fileExists = Math.random() > 0.2; // 80% success rate for demo
+                
+                if (fileExists) {
+                    const mockContent = generateMockContent(category);
+                    fileCache.set(category.file, mockContent);
+                    displayContent(mockContent, category);
+                } else {
+                    displayError(`Arquivo não encontrado: ${category.file}`);
+                }
+            }, 500 + Math.random() * 1000);
+        }
+
+        function displayContent(content, category) {
+            const contentBody = document.getElementById('contentBody');
+            contentBody.innerHTML = `<iframe class="content-frame" srcdoc="${escapeHtml(content)}"></iframe>`;
+            currentFile = category.file;
+            currentCategory = category;
+        }
+
+        function displayError(message) {
+            const contentBody = document.getElementById('contentBody');
+            contentBody.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--danger-color);"></i>
+                    </div>
+                    <h3>Erro ao carregar arquivo</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        function generateMockContent(category) {
+            return `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>${category.name}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 40px; background: #f5f5f5; }
+                        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+                        h1 { color: #333; border-bottom: 2px solid #6366f1; padding-bottom: 10px; }
+                        .info { background: #e0f2fe; padding: 15px; border-radius: 4px; margin: 20px 0; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <h1>${category.name}</h1>
+                        <div class="info">
+                            <strong>Arquivo:</strong> ${category.file}<br>
+                            <strong>Carregado em:</strong> ${new Date().toLocaleString()}
+                        </div>
+                        <p>Este é um conteúdo de exemplo para <strong>${category.name}</strong>.</p>
+                        <p>Aqui você pode adicionar qualquer conteúdo HTML personalizado para esta categoria.</p>
+                        <ul>
+                            <li>Item de exemplo 1</li>
+                            <li>Item de exemplo 2</li>
+                            <li>Item de exemplo 3</li>
+                        </ul>
+                    </div>
+                </body>
+                </html>
+            `;
+        }
+
+        // FAVORITES AND RECENTS
+        function addToFavorites(categoryId, event) {
+            event?.stopPropagation();
+            
+            if (!menuData.favorites.includes(categoryId)) {
+                menuData.favorites.push(categoryId);
+                saveData();
+                renderFavorites();
+                showNotification('Adicionado aos favoritos!', 'success');
+            } else {
+                showNotification('Já está nos favoritos!', 'warning');
+            }
+        }
+
+        function removeFromFavorites(categoryId, event) {
+            event?.stopPropagation();
+            
+            menuData.favorites = menuData.favorites.filter(id => id !== categoryId);
+            saveData();
+            renderFavorites();
+            showNotification('Removido dos favoritos!', 'success');
+        }
+
+        function addToRecents(categoryId) {
+            // Remove if already exists
+            menuData.recent = menuData.recent.filter(item => item.id !== categoryId);
+            
+            // Add to beginning
+            menuData.recent.unshift({
+                id: categoryId,
+                timestamp: Date.now()
+            });
+
+            // Keep only last 10
+            menuData.recent = menuData.recent.slice(0, 10);
+            
+            saveData();
+            renderRecents();
+        }
+
+        // SEARCH FUNCTIONALITY
+        function handleSearch(event) {
+            const query = event.target.value.toLowerCase();
+            const categories = document.querySelectorAll('.menu-item');
+            
+            categories.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                const isVisible = text.includes(query);
+                item.style.display = isVisible ? 'block' : 'none';
+            });
+        }
+
+        function performSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            if (!query) return;
+
+            const results = [];
+            
+            function searchInCategory(category) {
+                if (category.name.toLowerCase().includes(query)) {
+                    results.push(category);
+                }
+                if (category.children) {
+                    category.children.forEach(searchInCategory);
+                }
+            }
+
+            menuData.categories.forEach(searchInCategory);
+
+            if (results.length > 0) {
+                handleCategoryClick(results[0].id);
+                showNotification(`Encontrado: ${results[0].name}`, 'success');
+            } else {
+                showNotification('Nenhum resultado encontrado', 'warning');
+            }
+        }
+
+        // MODAL MANAGEMENT
+        function showAddCategoryModal(parentId = null) {
+            editingCategory = null;
+            document.getElementById('categoryModalTitle').textContent = 'Adicionar Categoria';
+            document.getElementById('categoryName').value = '';
+            document.getElementById('categoryIcon').value = 'fas fa-folder';
+            document.getElementById('categoryFile').value = '';
+            document.getElementById('parentCategory').value = parentId || '';
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function editCategory(categoryId, event) {
+            event?.stopPropagation();
+            
+            const category = findCategoryById(categoryId);
+            if (!category) return;
+
+            editingCategory = category;
+            document.getElementById('categoryModalTitle').textContent = 'Editar Categoria';
+            document.getElementById('categoryName').value = category.name;
+            document.getElementById('categoryIcon').value = category.icon;
+            document.getElementById('categoryFile').value = category.file || '';
+            document.getElementById('parentCategory').value = category.parentId || '';
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function deleteCategory(categoryId, event) {
+            event?.stopPropagation();
+            
+            if (confirm('Tem certeza que deseja excluir esta categoria?')) {
+                removeCategoryById(categoryId);
+                saveData();
+                renderMenu();
+                showNotification('Categoria excluída!', 'success');
+            }
+        }
+
+        function hideCategoryModal() {
+            document.getElementById('categoryModal').classList.remove('active');
+        }
+
+        function handleCategorySubmit(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('categoryName').value;
+            const icon = document.getElementById('categoryIcon').value || 'fas fa-folder';
+            const file = document.getElementById('categoryFile').value || null;
+            const parentId = parseInt(document.getElementById('parentCategory').value) || null;
+
+            if (editingCategory) {
+                // Update existing category
+                editingCategory.name = name;
+                editingCategory.icon = icon;
+                editingCategory.file = file;
+                editingCategory.parentId = parentId;
+            } else {
+                // Create new category
+                const newCategory = {
+                    id: Date.now(),
+                    name,
+                    icon,
+                    file,
+                    parentId,
+                    children: []
+                };
+
+                if (parentId) {
+                    const parent = findCategoryById(parentId);
+                    if (parent) {
+                        parent.children.push(newCategory);
+                    }
+                } else {
+                    menuData.categories.push(newCategory);
+                }
+            }
+
+            saveData();
+            renderMenu();
+            hideCategoryModal();
+            showNotification(editingCategory ? 'Categoria atualizada!' : 'Categoria criada!', 'success');
+        }
+
+        function updateParentCategoryOptions() {
+            const select = document.getElementById('parentCategory');
+            const currentOptions = select.innerHTML;
+            let newOptions = '<option value="">Nenhuma (Categoria Principal)</option>';
+
+            function addCategoryOptions(categories, depth = 0) {
+                categories.forEach(category => {
+                    if (!editingCategory || category.id !== editingCategory.id) {
+                        const indent = '&nbsp;'.repeat(depth * 4);
+                        newOptions += `<option value="${category.id}">${indent}${category.name}</option>`;
+                        if (category.children) {
+                            addCategoryOptions(category.children, depth + 1);
+                        }
+                    }
+                });
+            }
+
+            addCategoryOptions(menuData.categories);
+            select.innerHTML = newOptions;
+        }
+
+        // UTILITY FUNCTIONS
+        function findCategoryById(id) {
+            function searchCategory(categories) {
+                for (const category of categories) {
+                    if (category.id === id) return category;
+                    if (category.children) {
+                        const found = searchCategory(category.children);
+                        if (found) return found;
+                    }
+                }
+                return null;
+            }
+            return searchCategory(menuData.categories);
+        }
+
+        function removeCategoryById(id) {
+            function removeFromArray(categories) {
+                for (let i = 0; i < categories.length; i++) {
+                    if (categories[i].id === id) {
+                        categories.splice(i, 1);
+                        return true;
+                    }
+                    if (categories[i].children && removeFromArray(categories[i].children)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            removeFromArray(menuData.categories);
+        }
+
+        function setActiveCategory(categoryId) {
+            // Remove active class from all links
+            document.querySelectorAll('.menu-link, .submenu-link').forEach(link => {
+                link.classList.remove('active');
+            });
+
+            // Add active class to current category
+            const categoryElement = document.querySelector(`[data-category-id="${categoryId}"] .menu-link`);
+            if (categoryElement) {
+                categoryElement.classList.add('active');
+            }
+        }
+
+        function updateBreadcrumb(category) {
+            const breadcrumb = document.getElementById('breadcrumb');
+            breadcrumb.innerHTML = `
+                <i class="fas fa-home"></i>
+                <span>Início</span>
+                <i class="fas fa-chevron-right" style="margin: 0 8px; font-size: 10px;"></i>
+                <span>${category.name}</span>
+            `;
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'agora';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}min`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(html) {
+            const div = document.createElement('div');
+            div.textContent = html;
+            return div.innerHTML;
+        }
+
+        // SIDEBAR FUNCTIONS
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('collapsed');
+            menuData.settings.sidebarCollapsed = sidebar.classList.contains('collapsed');
+            saveData();
+        }
+
+        // THEME MANAGEMENT
+        function toggleTheme() {
+            const currentTheme = document.body.dataset.theme;
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.body.dataset.theme = newTheme;
+            menuData.settings.theme = newTheme;
+            saveData();
+            
+            const icon = document.getElementById('themeToggle');
+            icon.className = newTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        function applyTheme() {
+            document.body.dataset.theme = menuData.settings.theme;
+            const icon = document.getElementById('themeToggle');
+            icon.className = menuData.settings.theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            
+            if (menuData.settings.sidebarCollapsed) {
+                document.getElementById('sidebar').classList.add('collapsed');
+            }
+        }
+
+        // EDIT MODE
+        function toggleEditMode() {
+            menuData.settings.editMode = !menuData.settings.editMode;
+            const btn = document.getElementById('editModeBtn');
+            btn.classList.toggle('active');
+            btn.innerHTML = menuData.settings.editMode ? 
+                '<i class="fas fa-check"></i> Finalizar' : 
+                '<i class="fas fa-edit"></i> Editar';
+            
+            saveData();
+            renderCategories();
+        }
+
+        // DRAG AND DROP
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.categoryId);
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.target.closest('.menu-item')?.classList.add('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const draggedId = parseInt(e.dataTransfer.getData('text/plain'));
+            const targetElement = e.target.closest('.menu-item');
+            const targetId = parseInt(targetElement?.dataset.categoryId);
+            
+            if (draggedId && targetId && draggedId !== targetId) {
+                reorderCategories(draggedId, targetId);
+                saveData();
+                renderMenu();
+            }
+            
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        }
+
+        function reorderCategories(draggedId, targetId) {
+            // Implementation for reordering categories
+            // This would depend on your specific requirements
+            showNotification('Categoria reordenada!', 'success');
+        }
+
+        // IMPORT/EXPORT
+        function exportConfig() {
+            const dataStr = JSON.stringify(menuData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `menu-config-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            showNotification('Configurações exportadas!', 'success');
+        }
+
+        function importConfig() {
+            document.getElementById('importModal').classList.add('active');
+        }
+
+        function hideImportModal() {
+            document.getElementById('importModal').classList.remove('active');
+        }
+
+        function processImport() {
+            const fileInput = document.getElementById('importFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showNotification('Selecione um arquivo!', 'warning');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    menuData = { ...menuData, ...importedData };
+                    saveData();
+                    renderMenu();
+                    applyTheme();
+                    hideImportModal();
+                    showNotification('Configurações importadas!', 'success');
+                } catch (error) {
+                    showNotification('Erro ao importar arquivo!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // KEYBOARD SHORTCUTS
+        function handleKeyboardShortcuts(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 'k':
+                    case 'K':
+                        e.preventDefault();
+                        document.getElementById('searchInput').focus();
+                        break;
+                    case 'b':
+                    case 'B':
+                        e.preventDefault();
+                        toggleSidebar();
+                        break;
+                    case 'e':
+                    case 'E':
+                        e.preventDefault();
+                        toggleEditMode();
+                        break;
+                }
+            }
+        }
+
+        // RESPONSIVE
+        function handleResize() {
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('mobile-open');
+            }
+        }
+
+        // NOTIFICATIONS
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // CONTEXT MENU (Optional enhancement)
+        document.addEventListener('contextmenu', function(e) {
+            if (e.target.closest('.menu-item')) {
+                e.preventDefault();
+                // Show context menu
+            }
+        });
+    </script>
+</body>

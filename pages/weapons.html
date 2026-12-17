@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meta File Explorer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-color: #fafafa;
+            color: #222 !important;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #2d2d2d;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .header-image {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 8px 8px 0 0;
+            margin-bottom: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .file-input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 2px dashed #4a4a4a;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #f5f5f5 !important;
+            color: #222 !important;
+        }
+        .file-input:hover {
+            border-color: #0066cc;
+        }
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff !important;
+            border-radius: 4px;
+            color: #222 !important;
+            z-index: 10;
+        }
+        .results h2 {
+            margin-top: 0;
+            color: #ffffff;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        li {
+            padding: 10px;
+            margin: 5px 0;
+            background: #404040;
+            border-left: 4px solid #0066cc;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            color: #e0e0e0;
+        }
+        .button {
+            background-color: #0066cc;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            margin-right: 10px;
+        }
+        .button:hover {
+            background-color: #0052a3;
+        }
+        .button-container {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .format-select {
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #4a4a4a;
+            margin-bottom: 10px;
+            background-color: #363636;
+            color: #e0e0e0;
+            width: calc(100% - 40px);
+        }
+        .format-select option {
+            background-color: #363636;
+            color: #e0e0e0;
+        }
+        .info-icon {
+            cursor: pointer;
+            margin-left: 10px;
+            color: #0066cc;
+            font-size: 18px;
+            vertical-align: middle;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            z-index: 10000;
+            animation: fadeIn 0.3s;
+        }
+        .modal-content {
+            position: relative;
+            background-color: #2d2d2d;
+            margin: 15% auto;
+            padding: 20px;
+            width: 70%;
+            border-radius: 8px;
+            animation: slideIn 0.3s;
+        }
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 10px;
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: #fff;
+        }
+        @keyframes fadeIn {
+            from {opacity: 0;}
+            to {opacity: 1;}
+        }
+        @keyframes slideIn {
+            from {transform: translateY(-100px);}
+            to {transform: translateY(0);}
+        }
+        .format-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .example-code {
+            background-color: #f5f5f5;
+            color: #222;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+    </style></head><body>
+    <div class="container">
+        <img src="https://assetstorev1-prd-cdn.unity3d.com/key-image/1ee46c41-aa0a-407b-ae31-7165a050cf99.jpg" alt="Meta File Explorer Header" class="header-image">
+        <h1>Meta File Explorer</h1>
+        <div class="input-section">
+            <div class="format-container">
+                <select id="formatSelect" class="format-select">
+                    <option value="models">Models Format</option>
+                    <option value="oxinventory">OX Inventory Format</option>
+                    <option value="props">PROPS Format</option>
+                </select>
+                <span class="info-icon" onclick="showFormatInfo()">ℹ️</span>
+            </div>
+            <input type="file" id="folderInput" webkitdirectory directory class="file-input">
+            <button onclick="processFiles()" class="button">Process Files</button>
+        </div>
+        <div class="results" id="results">
+            <h2>Results</h2>
+            <ul id="resultsList"></ul>
+            <div class="button-container">
+                <button onclick="copyResults()" class="button">Copy Results</button>
+                <button onclick="downloadLua()" class="button">Download Lua File</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="formatModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Format Example</h2>
+            <div id="formatExample" class="example-code"></div>
+        </div>
+    </div>
+
+    <script>
+        let globalResults = [];
+
+        function showFormatInfo() {
+            const modal = document.getElementById('formatModal');
+            const formatSelect = document.getElementById('formatSelect');
+            const formatExample = document.getElementById('formatExample');
+            
+            let exampleText = '';
+            switch(formatSelect.value) {
+                case 'models':
+                    exampleText = `Name: WEAPON_BATTLERIFLE, Model: w_ar_battlerifle
+Name: WEAPON_CARBINERIFLE, Model: w_ar_carbinerifle`;
+                    break;
+                case 'oxinventory':
+                    exampleText = `['WEAPON_BATTLERIFLE'] = {
+    label = 'BATTLERIFLE',
+    weight = 0,
+    durability = 0.0,
+    ammoname = '',
+},
+['WEAPON_CARBINERIFLE'] = {
+    label = 'CARBINERIFLE',
+    weight = 0,
+    durability = 0.0,
+    ammoname = '',
+},`;
+                    break;
+                case 'props':
+                    exampleText = `Name: WEAPON_BATTLERIFLE, Model: w_ar_battlerifle
+Name: WEAPON_CARBINERIFLE, Model: w_ar_carbinerifle
+
+PROPS LIST:
+
+"w_ar_battlerifle",
+"w_ar_carbinerifle",`;
+                    break;
+            }
+            
+            formatExample.textContent = exampleText;
+            modal.style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById('formatModal').style.display = "none";
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('formatModal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+
+        function processFiles() {
+            const input = document.getElementById('folderInput');
+            const files = input.files;
+            const resultsList = document.getElementById('resultsList');
+            const formatSelect = document.getElementById('formatSelect');
+            resultsList.innerHTML = '';
+            
+            globalResults = [];
+            const nameRegex = /<Name>(.*?)<\/Name>/g;
+            const modelRegex = /<Model>(.*?)<\/Model>/g;
+
+            for (let file of files) {
+                if (file.name.endsWith('.meta')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const content = e.target.result;
+                        
+                        let nameMatch;
+                        let modelMatch;
+                        
+                        nameRegex.lastIndex = 0;
+                        modelRegex.lastIndex = 0;
+                        
+                        while ((nameMatch = nameRegex.exec(content)) !== null) {
+                            modelMatch = modelRegex.exec(content);
+                            if (modelMatch) {
+                                const name = nameMatch[1];
+                                if (name.includes("WEAPON")) {
+                                    const model = modelMatch[1];
+                                    globalResults.push({ name, model });
+                                    
+                                    const li = document.createElement('li');
+                                    if (formatSelect.value === 'models' || formatSelect.value === 'props') {
+                                        li.textContent = `Name: ${name}, Model: ${model}`;
+                                    } else {
+                                        li.textContent = `['${name}'] = {
+    label = '${name.replace('WEAPON_', '')}',
+    weight = 0,
+    durability = 0.0,
+    ammoname = '',
+},`;
+                                    }
+                                    resultsList.appendChild(li);
+                                }
+                            }
+                        }
+
+                        if (formatSelect.value === 'props') {
+                            const propsList = document.createElement('li');
+                            propsList.style.marginTop = '20px';
+                            propsList.style.borderLeft = '4px solid #28a745';
+                            propsList.innerHTML = `<strong>PROPS LIST:</strong><br><br>` + 
+                                globalResults.map(r => `"${r.model}",`).join('<br>');
+                            resultsList.appendChild(propsList);
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            }
+        }
+
+        function copyResults() {
+            const formatSelect = document.getElementById('formatSelect');
+            let text;
+            
+            if (formatSelect.value === 'models') {
+                text = globalResults.map(r => `Name: ${r.name}, Model: ${r.model}`).join('\n');
+            } else if (formatSelect.value === 'props') {
+                text = globalResults.map(r => `Name: ${r.name}, Model: ${r.model}`).join('\n');
+                text += '\n\nPROPS LIST:\n\n';
+                text += globalResults.map(r => `"${r.model}",`).join('\n');
+            } else {
+                text = globalResults.map(r => `['${r.name}'] = {
+    label = '${r.name.replace('WEAPON_', '')}',
+    weight = 0,
+    durability = 0.0,
+    ammoname = '',
+},`).join('\n');
+            }
+            
+            navigator.clipboard.writeText(text).then(function() {
+                alert('Results copied to clipboard!');
+            }).catch(function(err) {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+
+        function downloadLua() {
+            const now = new Date();
+            const timestamp = now.toISOString().replace(/[:.]/g, '-');
+            const formatSelect = document.getElementById('formatSelect');
+            
+            let luaContent = `-- Lista gerada automaticamente com base nos arquivos .meta\n`;
+            luaContent += `-- Data e Hora: ${now.toLocaleString()}\n\n`;
+            
+            if (formatSelect.value === 'models') {
+                luaContent += `MetaData = {\n`;
+                globalResults.forEach(({name, model}) => {
+                    luaContent += `    { Name = "${name}", Model = "${model}" },\n`;
+                });
+                luaContent += `}\n`;
+            } else if (formatSelect.value === 'props') {
+                luaContent += `MetaData = {\n`;
+                globalResults.forEach(({name, model}) => {
+                    luaContent += `    { Name = "${name}", Model = "${model}" },\n`;
+                });
+                luaContent += `}\n\n`;
+                luaContent += `PropsList = {\n`;
+                globalResults.forEach(({model}) => {
+                    luaContent += `    "${model}",\n`;
+                });
+                luaContent += `}\n`;
+            } else {
+                luaContent += `return {\n`;
+                globalResults.forEach(({name}) => {
+                    luaContent += `    ['${name}'] = {
+        label = '${name.replace('WEAPON_', '')}',
+        weight = 0,
+        durability = 0.0,
+        ammoname = '',
+    },\n`;
+                });
+                luaContent += `}\n`;
+            }
+
+            const blob = new Blob([luaContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `meta_results_${timestamp}.lua`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body></html>

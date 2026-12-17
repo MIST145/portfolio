@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIST List Search and Converter</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --primary-dark: #0066cc;
+            --primary-light: #3399ff;
+            --accent: #00ffcc;
+            --bg-dark: #0a0a12;
+            --bg-darker: #050508;
+            --bg-light: #1a1a24;
+            --text: #e0e0e8;
+            --text-muted: #a0a0b0;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --border-radius: 12px;
+            --box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 123, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 255, 204, 0.1) 0%, transparent 20%);
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            width: 100%;
+            flex: 1;
+        }
+
+        /* Header Styles */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+            padding-top: 1rem;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+            position: relative;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 15px rgba(0, 123, 255, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px rgba(0, 123, 255, 0.5), 0 0 20px rgba(0, 123, 255, 0.3);
+            }
+            to {
+                text-shadow: 0 0 20px rgba(0, 123, 255, 0.8), 0 0 30px rgba(0, 123, 255, 0.5), 0 0 40px rgba(0, 123, 255, 0.3);
+            }
+        }
+
+        .title-icon {
+            width: 60px;
+            height: 60px;
+            margin-left: 15px;
+            vertical-align: middle;
+            filter: drop-shadow(0 0 8px rgba(0, 255, 204, 0.6));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Main App Layout */
+        .app-container {
+            background: rgba(26, 26, 36, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: var(--transition);
+        }
+
+        .app-container:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Textarea Styles */
+        .text-box {
+            position: relative;
+            height: 400px;
+            background: var(--bg-light);
+            border-radius: var(--border-radius);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: var(--transition);
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .text-box:hover {
+            border-color: rgba(0, 123, 255, 0.3);
+            box-shadow: inset 0 0 20px rgba(0, 123, 255, 0.1);
+        }
+
+        .text-box-header {
+            padding: 0.75rem 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .text-box-title {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .text-box-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        textarea {
+            width: 100%;
+            height: calc(100% - 50px);
+            padding: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        textarea:focus {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* Control Center */
+        .control-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 1rem;
+        }
+
+        .control-icon {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px rgba(0, 123, 255, 0.5));
+            transition: var(--transition);
+        }
+
+        .control-icon:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 15px rgba(0, 255, 204, 0.7));
+        }
+
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            outline: none;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            z-index: -1;
+            transition: var(--transition);
+        }
+
+        .btn:hover::before {
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            transform: scale(1.05);
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+        }
+
+        .btn-primary {
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg-light);
+            color: var(--text);
+        }
+
+        .btn-secondary::before {
+            background: var(--bg-light);
+        }
+
+        .btn-secondary:hover::before {
+            background: var(--bg-light);
+            opacity: 0.9;
+        }
+
+        .btn-accent {
+            color: var(--bg-dark);
+        }
+
+        .btn-accent::before {
+            background: linear-gradient(135deg, var(--accent), #00e6b8);
+        }
+
+        .btn-accent:hover::before {
+            background: linear-gradient(135deg, #00e6b8, var(--accent));
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        /* Select Styles */
+        .select-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .select-wrapper::after {
+            content: '▼';
+            position: absolute;
+            top: 50%;
+            right: 15px;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            font-size: 0.7rem;
+        }
+
+        select {
+            width: 100%;
+            padding: 0.75rem 1.5rem;
+            padding-right: 2.5rem;
+            background: var(--bg-light);
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            appearance: none;
+            outline: none;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        select:hover {
+            border-color: rgba(0, 123, 255, 0.3);
+        }
+
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.3);
+        }
+
+        /* Footer Styles */
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            background: rgba(10, 10, 18, 0.7);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Floating Action Buttons */
+        .fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            z-index: 100;
+        }
+
+        .fab-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-light);
+            color: var(--text);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fab-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            opacity: 0;
+            transition: var(--transition);
+            z-index: -1;
+        }
+
+        .fab-btn:hover {
+            transform: translateY(-3px) scale(1.1);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .fab-btn:hover::before {
+            opacity: 1;
+        }
+
+        .fab-btn img {
+            width: 60%;
+            height: 60%;
+            object-fit: contain;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--bg-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: var(--transition);
+            z-index: 100;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(0, 123, 255, 0.3);
+        }
+
+        .theme-toggle i {
+            font-size: 1.2rem;
+            color: var(--text);
+            transition: var(--transition);
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-light);
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .fab-btn:hover .tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-10px);
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+            
+            .title-icon {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .app-container {
+                padding: 1.5rem;
+            }
+            
+            .text-box {
+                height: 300px;
+            }
+            
+            .control-icon {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .theme-toggle {
+                top: 1rem;
+                right: 1rem;
+                width: 40px;
+                height: 40px;
+            }
+            
+            .fab {
+                bottom: 1rem;
+                right: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .title {
+                font-size: 1.8rem;
+            }
+            
+            .subtitle {
+                font-size: 0.9rem;
+            }
+            
+            .app-container {
+                padding: 1rem;
+            }
+            
+            .btn {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.9rem;
+            }
+            
+            select {
+                padding: 0.6rem 1.2rem;
+                padding-right: 2rem;
+            }
+        }
+
+        /* Animation Classes */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 123, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 123, 255, 0); }
+        }
+
+        .rotate {
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-light);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">MIST List Search and Converter
+                <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjMDA3YmZmIiBkPSJNNDQ4IDI1NkM0NDggMTMwLjEgMzQxLjkgMjQgMjE2IDI0Uy0xNiAxMzAuMS0xNiAyNTZzMTA2LjEgMjMyIDIzMiAyMzIgMjMyLTEwNi4xIDIzMi0yMzJ6Ii8+PHBhdGggZmlsbD0iI2UwZTBhMCIgZD0iTTI4OCAxNDR2MzJjMCAxMy4zLTEwLjcgMjQtMjQgMjRzLTI0LTEwLjctMjQtMjR2LTMyYzAtMTMuMyAxMC43LTI0IDI0LTI0czI0IDEwLjcgMjQgMjR6bS0yNCAxNjBjLTEzLjMgMC0yNCAxMC43LTI0IDI0djMyYzAgMTMuMyAxMC43IDI0IDI0IDI0czI0LTEwLjcgMjQtMjR2LTMyYzAtMTMuMy0xMC43LTI0LTI0LTI0eiIvPjwvc3ZnPg==" class="title-icon" alt="MIST Icon">
+            </h1>
+            <p class="subtitle">Advanced tool for converting vehicle lists between different FiveM script formats</p>
+        </header>
+
+        <main class="app-container">
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                <i>☀️</i>
+            </button>
+
+            <div class="content-grid">
+                <div class="text-box">
+                    <div class="text-box-header">
+                        <span class="text-box-title">Input List</span>
+                        <div class="text-box-actions">
+                            <button class="btn btn-secondary btn-sm" id="clearInput">Clear</button>
+                        </div>
+                    </div>
+                    <textarea id="inputList" placeholder="Paste your vehicle list here or select a folder to extract model names..."></textarea>
+                </div>
+
+                <div class="control-center">
+                    <button class="btn btn-primary" id="selectFolder">Select Folder</button>
+                    
+                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjMDA3YmZmIiBkPSJNNDQ4IDI1NkM0NDggMTMwLjEgMzQxLjkgMjQgMjE2IDI0Uy0xNiAxMzAuMS0xNiAyNTZzMTA2LjEgMjMyIDIzMiAyMzIgMjMyLTEwNi4xIDIzMi0yMzJ6Ii8+PHBhdGggZmlsbD0iI2UwZTBhMCIgZD0iTTI4OCAxNDR2MzJjMCAxMy4zLTEwLjcgMjQtMjQgMjRzLTI0LTEwLjctMjQtMjR2LTMyYzAtMTMuMyAxMC43LTI0IDI0LTI0czI0IDEwLjcgMjQgMjR6bS0yNCAxNjBjLTEzLjMgMC0yNCAxMC43LTI0IDI0djMyYzAgMTMuMyAxMC43IDI0IDI0IDI0czI0LTEwLjcgMjQtMjR2LTMyYzAtMTMuMy0xMC43LTI0LTI0LTI0eiIvPjwvc3ZnPg==" class="control-icon" alt="Search Icon">
+                    
+                    <div class="select-wrapper">
+                        <select id="formatSelect">
+                            <option value="qbcore">QBCore</option>
+                            <option value="ec-dealership">ec-dealership</option>
+                            <option value="sh-dealer">sh-dealer</option>
+                            <option value="lsrp_vehicleshop">lsrp_vehicleshop</option>
+                            <option value="pdm">PDM</option>
+                            <option value="0r_vehicleshop">0r_vehicleshop</option>
+                            <option value="mist-cars-spawn">mist-cars-spawn</option>
+                            <option value="propscreenshotter">propscreenshotter</option>
+                            <option value="stg-vehicleshop">stg-vehicleshop</option>
+                            <option value="sh-dealership">sh-dealership</option>
+                            <option value="sql-vehicles">sql-vehicles</option>
+                            <option value="brutal-vehicleshop">brutal-vehicleshop</option>
+                            <option value="vehicleshop-sql">vehicleshop-sql</option>
+                            <option value="lgf-admin">lgf-admin</option>
+                            <option value="mist-testar-menu">mist-testar-menu</option>
+                            <option value="um-admin">um-admin</option>
+                            <option value="ox-car-spawner">ox-car-spawner</option>
+                            <option value="qr-vehicleshop">qr-vehicleshop</option>
+                            <option value="LGF_Vehicleshop">LGF_Vehicleshop</option>
+                        </select>
+                    </div>
+                    
+                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjMDA3YmZmIiBkPSJNNDQ4IDI1NkM0NDggMTMwLjEgMzQxLjkgMjQgMjE2IDI0Uy0xNiAxMzAuMS0xNiAyNTZzMTA2LjEgMjMyIDIzMiAyMzIgMjMyLTEwNi4xIDIzMi0yMzJ6Ii8+PHBhdGggZmlsbD0iI2UwZTBhMCIgZD0iTTI4OCAxNDR2MzJjMCAxMy4zLTEwLjcgMjQtMjQgMjRzLTI0LTEwLjctMjQtMjR2LTMyYzAtMTMuMyAxMC43LTI0IDI0LTI0czI0IDEwLjcgMjQgMjR6bS0yNCAxNjBjLTEzLjMgMC0yNCAxMC43LTI0IDI0djMyYzAgMTMuMyAxMC43IDI0IDI0IDI0czI0LTEwLjcgMjQtMjR2LTMyYzAtMTMuMy0xMC43LTI0LTI0LTI0eiIvPjwvc3ZnPg==" class="control-icon" alt="Convert Icon">
+                    
+                    <button class="btn btn-accent" id="convertList">Convert List</button>
+                </div>
+
+                <div class="text-box">
+                    <div class="text-box-header">
+                        <span class="text-box-title">Output List</span>
+                        <div class="text-box-actions">
+                            <button class="btn btn-secondary btn-sm" id="copyResult" style="display: none;">Copy</button>
+                        </div>
+                    </div>
+                    <textarea id="outputList" readonly></textarea>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>This application was created by Mist to help convert vehicle lists between different FiveM script formats</p>
+        </footer>
+    </div>
+
+    <div class="fab">
+        <button class="fab-btn" id="discordButton">
+            <span class="tooltip">Copy Discord: mist_goat</span>
+            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQgMTQ0Ij48cGF0aCBmaWxsPSIjNTg2NUYxIiBkPSJNMTIyLjkgMzkuNWMuNi0uNSAxLjQtLjcgMS40LS43bDEuNy0xLjlWMTVIMTUuN3YyMS45bDYuMSA0LjRjLjguNiAxLjMuNiAxLjcuNi4zIDAgLjYgMCAxLS4xbDguOS02LjZ2MzYuNGMwIDMuNSAxLjkgNS4zIDUuMyA1LjNoMTMuNXYtOS44aC04LjR2LTEwLjdoMjEuM3YyMC41aC04LjR2OS44aDEzLjVjMy40IDAgNS4zLTEuOCA1LjMtNS4zVjM5LjVoLS4xem0xMy4zIDBjLjYtLjUgMS40LS43IDEuNC0uN2wxLjctMS45VjE1aC0yMS4zdjkuOGg4LjR2MTAuN2gtMjEuM3YtMjAuNWgtOC40djkuOGgtMTMuNVYxNWgtMzAuOXYyMS45bDYuMSA0LjRjLjguNiAxLjMuNiAxLjcuNi4zIDAgLjYgMCAxLS4xbDguOS02LjZ2MzYuNGMwIDMuNSAxLjkgNS4zIDUuMyA1LjNoMTMuNXYtOS44aC04LjR2LTEwLjdoMjEuM3YyMC41aC04LjR2OS44aDEzLjVjMy40IDAgNS4zLTEuOCA1LjMtNS4zVjM5LjVoLS4xeiIvPjwvc3ZnPg==" alt="Discord">
+        </button>
+        <a href="https://github.com/MIST145" target="_blank" class="fab-btn">
+            <span class="tooltip">Visit GitHub</span>
+            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5OCA5NiI+PHBhdGggZmlsbD0iI2UwZTBhMCIgZD0iTTQ4LjkgNDUuOWMwLTEzLjMtMTAuOC0yNC0yNC0yNHMtMjQgMTAuNy0yNCAyNCAxMC44IDI0IDI0IDI0IDI0LTEwLjcgMjQtMjR6bS0yNCAxMGMtNS41IDAtMTAtNC41LTEwLTEwczQuNS0xMCAxMC0xMCAxMCA0LjUgMTAgMTAtNC41IDEwLTEwIDEwem0yNCAxMGMtNS41IDAtMTAtNC41LTEwLTEwczQuNS0xMCAxMC0xMCAxMCA0LjUgMTAgMTAtNC41IDEwLTEwIDEwem0yNCAxMGMtNS41IDAtMTAtNC41LTEwLTEwczQuNS0xMCAxMC0xMCAxMCA0LjUgMTAgMTAtNC41IDEwLTEwIDEwem0tMTIgMTBjLTUuNSAwLTEwLTQuNS0xMC0xMHM0LjUtMTAgMTAtMTAgMTAgNC41IDEwIDEwLTQuNSAxMC0xMCAxMHoiLz48L3N2Zz4=" alt="GitHub">
+        </a>
+    </div>
+
+    <script>
+        // DOM Elements
+        const selectFolderBtn = document.getElementById('selectFolder');
+        const convertListBtn = document.getElementById('convertList');
+        const inputListArea = document.getElementById('inputList');
+        const outputListArea = document.getElementById('outputList');
+        const copyResultBtn = document.getElementById('copyResult');
+        const clearInputBtn = document.getElementById('clearInput');
+        const themeToggle = document.getElementById('themeToggle');
+        const formatSelect = document.getElementById('formatSelect');
+        const discordButton = document.getElementById('discordButton');
+        let idCounter = 1;
+
+        // Event Listers
+        selectFolderBtn.addEventListener('click', handleFolderSelect);
+        convertListBtn.addEventListener('click', convertList);
+        copyResultBtn.addEventListener('click', copyToClipboard);
+        clearInputBtn.addEventListener('click', clearInput);
+        themeToggle.addEventListener('click', toggleTheme);
+        discordButton.addEventListener('click', copyDiscordUsername);
+
+        // Functions
+        function handleFolderSelect() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.webkitdirectory = true;
+            input.multiple = true;
+
+            input.onchange = async e => {
+                const files = Array.from(e.target.files);
+                const vehiclesFiles = files.filter(file => file.name.endsWith('vehicles.meta'));
+                
+                if (vehiclesFiles.length === 0) {
+                    inputListArea.value = 'No vehicles.meta files found in the selected folder.';
+                    return;
+                }
+
+                const modelNames = [];
+
+                for (const file of vehiclesFiles) {
+                    const content = await file.text();
+                    const lines = content.split('\n');
+
+                    for (const line of lines) {
+                        if (line.includes('<modelName>')) {
+                            const modelName = line.trim().split('>')[1].split('<')[0];
+                            modelNames.push(modelName);
+                        }
+                    }
+                }
+
+                inputListArea.value = modelNames.map(name => `"${name}",`).join('\n');
+            };
+
+            input.click();
+        }
+
+        function convertList() {
+            const inputList = inputListArea.value.split('\n');
+            let convertedList;
+
+            switch (formatSelect.value) {
+                case 'qbcore':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `['${modelName}'] = {
+    ['name'] = '${name}',
+    ['brand'] = 'Unknown',
+    ['model'] = '${modelName}',
+    ['price'] = 50000,
+    ['category'] = 'unknown',
+    ['categoryLabel'] = 'Unknown',
+    ['hash'] = \`${modelName}\`,
+    ['shop'] = 'pdm',
+},`;
+                    }).join('\n\n');
+                    break;
+
+                case 'ec-dealership':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const label = modelName.replace(/([A-Z])/g, ' $1').trim().toUpperCase();
+                        return `{
+    type = "car",
+    model = "${modelName}",
+    label = "${label}",
+    price = 10
+},`;
+                    }).join('\n');
+                    break;
+
+                case 'sh-dealer':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{ name: "${name}", model: "${modelName}", category: 'categoria', price: 1, image: "${modelName}"},`;
+                    }).join('\n');
+                    break;
+
+                case 'lsrp_vehicleshop':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const label = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{label = '${label}', VEHICLE_MODEL = joaat('${modelName}'), VEHICLE_PRICE = 20000},`;
+                    }).join('\n');
+                    break;
+
+                case 'pdm':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{
+    name = "${name}", model = "${modelName}", 
+    icon = "bars", iconColor = "#ffffff", 
+    price = 100000, description = "This is a description",
+    stats = {
+        maxspeed = "200",
+        acceleration = "3.7",
+        braking = "1.9",
+        handling = "7",
+        steering = "5"
+    }
+},`;
+                    }).join('\n\n');
+                    break;
+
+                case '0r_vehicleshop':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const label = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{label = "${label}", model = "${modelName}", price = 1},`;
+                    }).join('\n');
+                    break;
+
+                case 'mist-cars-spawn':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{nome = "${name}", modelo = "${modelName}", description = "car"},`;
+                    }).join('\n');
+                    break;
+
+                case 'propscreenshotter':
+                    const modelNames = inputList.map(item => item.replace(/[",]/g, '').trim());
+                    convertedList = `Cars["NOME_Cars"] = {\n    "${modelNames.join('",\n    "')}"` +
+                        (modelNames.length > 0 ? '\n}' : '}');
+                    break;
+
+                case 'stg-vehicleshop':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        return `["${modelName}"] = {
+    modelName = "${modelName}",
+    price = 1
+},`;
+                    }).join('\n');
+                    break;
+
+                case 'sh-dealership':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{ name: "${name}", model: "${modelName}", category: 'Mist', price: 1, image: "${modelName}"},`;
+                    }).join('\n');
+                    break;
+
+                case 'sql-vehicles':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `('${name}', '${modelName}', 1, 'mist'),`;
+                    }).join('\n');
+                    break;
+
+                case 'brutal-vehicleshop':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const label = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{model = "${modelName}", label = "${label}", price = 1, type = 'car'},`;
+                    }).join('\n');
+                    break;
+
+                case 'vehicleshop-sql':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        return `('${modelName}', '${modelName}', 1, 'category_name', 'shop_name'),`;
+                    }).join('\n');
+                    break;
+
+                case 'lgf-admin':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        const id = idCounter++;
+                        return `{
+    "id": ${id},
+    "name": "${name}",
+    "model": "${modelName}",
+    "image": "https://docs.fivem.net/vehicles/${modelName}.webp",
+    "class": "vip"
+},`;
+                    }).join('\n');
+                    break;
+
+                case 'mist-testar-menu':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        return `{ coords = vector4(-835.02, -3194.83, 13.94, 150), vehicle = "${modelName}"},`;
+                    }).join('\n');
+                    break;
+
+                case 'um-admin':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `{ model = '${modelName}', name = '${name}', brand = 'Default Brand', price = 1, category = 'vip', type = 'automobile', shop = 'pdm' },`;
+                    }).join('\n');
+                    break;
+
+                case 'ox-car-spawner':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        return `{ 
+    label = "Spawn ${modelName}",
+    description = "Car",
+    carModel = "${modelName}",
+},`;
+                    }).join('\n');
+                    break;
+
+                case 'qr-vehicleshop':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const name = modelName.replace(/([A-Z])/g, ' $1').trim();
+                        return `["${modelName}"] = {
+    name = "${name}",
+    brand = "Default Brand",
+    model = "${modelName}",
+    image = "",
+    price = 1,
+    category = ""
+},`;
+                    }).join('\n');
+                    break;
+
+                case 'LGF_Vehicleshop':
+                    convertedList = inputList.map(item => {
+                        const modelName = item.replace(/[",]/g, '').trim();
+                        const label = modelName;
+                        return `            { Label = "${label}",                Hash = "${modelName}",      Price = 1, Class = "VIP", Image = "https://raw.githubusercontent.com/MIST145/mist_adm/main/rup/${modelName}.png",     Description = "An exclusive car model only for someone with VIP status!!!" },`;
+                    }).join('\n');
+                    break;
+
+                default:
+                    convertedList = "Format not recognized";
+            }
+
+            outputListArea.value = convertedList;
+            copyResultBtn.style.display = 'inline-block';
+            idCounter = 1;
+        }
+
+        function copyToClipboard() {
+            outputListArea.select();
+            document.execCommand('copy');
+            
+            // Visual feedback
+            const originalText = copyResultBtn.textContent;
+            copyResultBtn.textContent = 'Copied!';
+            copyResultBtn.classList.add('btn-success');
+            
+            setTimeout(() => {
+                copyResultBtn.textContent = originalText;
+                copyResultBtn.classList.remove('btn-success');
+            }, 2000);
+        }
+
+        function clearInput() {
+            inputListArea.value = '';
+        }
+
+        function toggleTheme() {
+            const icon = themeToggle.querySelector('i');
+            if (icon.textContent === '☀️') {
+                icon.textContent = '🌙';
+            } else {
+                icon.textContent = '☀️';
+            }
+        }
+
+        function copyDiscordUsername(e) {
+            e.preventDefault();
+            navigator.clipboard.writeText('mist_goat').then(() => {
+                // Visual feedback
+                const originalHTML = discordButton.innerHTML;
+                discordButton.innerHTML = '<span style="font-size: 1.2rem;">✓</span>';
+                
+                setTimeout(() => {
+                    discordButton.innerHTML = originalHTML;
+                }, 2000);
+            }).catch(err => {
+                console.error('Could not copy text: ', err);
+                alert('Failed to copy Discord username. Please copy it manually: mist_goat');
+            });
+        }
+    </script>
+</body>
+</html>
