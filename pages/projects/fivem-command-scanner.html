@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FiveM Command Scanner – Detetor de Comandos</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3a4f;
+      --text: #e6edf3;
+      --text-muted: #8b9cb3;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+      padding-top: 12px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    button, .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover:not(:disabled) { background: #2c3b52; }
+
+    .status {
+      margin-top: 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      min-height: 24px;
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 16px;
+    }
+    .progress-wrap.visible { display: block; }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.2s;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 16px;
+      font-size: 0.9rem;
+    }
+    .stat {
+      background: var(--surface2);
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .stat strong { color: var(--accent); }
+
+    /* Results */
+    #results { display: none; }
+    #results.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .results-header h2 {
+      font-size: 1.25rem;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    input[type="search"] {
+      flex: 1;
+      min-width: 200px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    input[type="search"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .resource-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .resource-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface2);
+      cursor: pointer;
+      user-select: none;
+      gap: 12px;
+    }
+    .resource-header:hover { background: #2c3b52; }
+
+    .resource-name {
+      font-weight: 600;
+      font-size: 1.05rem;
+      word-break: break-all;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.warn { background: var(--warning); color: #111; }
+
+    .resource-body {
+      display: none;
+      padding: 0 16px 16px;
+    }
+    .resource-card.open .resource-body { display: block; }
+
+    .match {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+
+    .match-file {
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .match-pattern {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #93c5fd;
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .match-snippet {
+      background: #0d1117;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: #c9d1d9;
+      border-left: 3px solid var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 20px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .note a { color: var(--accent); }
+
+    /* Fallback input hidden */
+    #fallbackInput { display: none; }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.35rem; }
+      .controls { flex-direction: column; }
+      button { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>FiveM Command Scanner</h1>
+      <p>Deteta resources com funções de registo de comandos (RegisterCommand, ox_lib, ESX, etc.)</p>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <button id="btnSelect" type="button">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          Selecionar pasta de resources
+        </button>
+        <button id="btnClear" type="button" class="secondary" disabled>Limpar resultados</button>
+      </div>
+
+      <!-- Fallback for browsers without showDirectoryPicker -->
+      <input type="file" id="fallbackInput" webkitdirectory multiple />
+
+      <div class="status" id="status">Pronto. Escolhe a pasta <code>resources</code> do teu servidor (ou qualquer subpasta).</div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="stats" id="stats" style="display:none;">
+        <div class="stat">Ficheiros analisados: <strong id="statFiles">0</strong></div>
+        <div class="stat">Resources encontrados: <strong id="statResources">0</strong></div>
+        <div class="stat">Com comandos: <strong id="statWithCmds">0</strong></div>
+      </div>
+    </div>
+
+    <div id="results">
+      <div class="results-header">
+        <h2>Resultados</h2>
+        <button id="btnExport" type="button" class="secondary" style="display:none;">Exportar JSON</button>
+      </div>
+
+      <div class="filter-row">
+        <input type="search" id="searchInput" placeholder="Filtrar por nome do resource ou comando..." />
+      </div>
+
+      <div id="resultsList"></div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        Nenhum resource com funções de comando encontrado com os padrões atuais.
+      </div>
+    </div>
+
+    <p class="note">
+      Funciona melhor no <strong>Chrome / Edge</strong> (desktop). Em mobile o suporte é limitado.<br>
+      A análise é estática. Quando o comando é uma variável (ex: <code>RegisterCommand(command, ...)</code>), a ferramenta tenta resolver o valor em ficheiros de config do mesmo resource.<br>
+      Padrões: <code>RegisterCommand</code>, <code>lib.addCommand</code>, <code>ESX.RegisterCommand</code>, <code>QBCore.Commands.Add</code>, <code>RegisterKeyMapping</code>.
+    </p>
+  </div>
+
+  <script>
+    // ========== Configuração de padrões ==========
+    // Captura tanto literais ("cmd") como variáveis (command, Config.xxx, etc.)
+    const CALL_PATTERNS = [
+      {
+        name: 'RegisterCommand',
+        // RegisterCommand(  'name' | "name" | `name` | var | Config.xxx  , ...
+        regex: /RegisterCommand\s*\(\s*(['"`])([^'"`]+)\1|RegisterCommand\s*\(\s*([A-Za-z_][\w\.]*)/gi
+      },
+      {
+        name: 'lib.addCommand',
+        regex: /lib\.addCommand\s*\(\s*(['"`])([^'"`]+)\1|lib\.addCommand\s*\(\s*([A-Za-z_][\w\.]*)/gi
+      },
+      {
+        name: 'ESX.RegisterCommand',
+        regex: /ESX\.RegisterCommand\s*\(\s*(['"`])([^'"`]+)\1|ESX\.RegisterCommand\s*\(\s*([A-Za-z_][\w\.]*)/gi
+      },
+      {
+        name: 'QBCore.Commands.Add',
+        regex: /QBCore\.Commands\.Add\s*\(\s*(['"`])([^'"`]+)\1|QBCore\.Commands\.Add\s*\(\s*([A-Za-z_][\w\.]*)/gi
+      },
+      {
+        name: 'RegisterKeyMapping',
+        regex: /RegisterKeyMapping\s*\(\s*(['"`])([^'"`]+)\1|RegisterKeyMapping\s*\(\s*([A-Za-z_][\w\.]*)/gi
+      }
+    ];
+
+    // Pastas ignoradas (partilhado entre o seletor moderno e o fallback)
+    const SKIP_DIRS = ['.git', 'node_modules', '.vs', '__pycache__', 'stream', 'html', 'ui', 'web', 'nui', 'dist', 'build'];
+
+    // O seletor moderno só funciona fora de iframes (ex: pré-visualização do Claude bloqueia-o)
+    function canUseDirectoryPicker() {
+      if (!('showDirectoryPicker' in window)) return false;
+      try { return window.top === window.self; } catch (e) { return false; }
+    }
+
+    // ========== Estado ==========
+    let forceFallback = false;
+    let lastResults = []; // array de { resource, matches: [{file, pattern, snippet, commandName?}] }
+
+    // ========== Elementos ==========
+    const btnSelect = document.getElementById('btnSelect');
+    const btnClear = document.getElementById('btnClear');
+    const btnExport = document.getElementById('btnExport');
+    const fallbackInput = document.getElementById('fallbackInput');
+    const statusEl = document.getElementById('status');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const statsEl = document.getElementById('stats');
+    const resultsEl = document.getElementById('results');
+    const resultsList = document.getElementById('resultsList');
+    const emptyState = document.getElementById('emptyState');
+    const searchInput = document.getElementById('searchInput');
+
+    // ========== Helpers ==========
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
+
+    function setProgress(pct) {
+      progressFill.style.width = Math.min(100, Math.max(0, pct)) + '%';
+    }
+
+    function isResourceManifest(name) {
+      const n = name.toLowerCase();
+      return n === 'fxmanifest.lua' || n === '__resource.lua';
+    }
+
+    function isLuaFile(name) {
+      return name.toLowerCase().endsWith('.lua');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getSnippet(content, index, context = 80) {
+      const start = Math.max(0, index - context);
+      const end = Math.min(content.length, index + context + 40);
+      let snip = content.slice(start, end).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      // limpar excesso de espaços
+      snip = snip.replace(/\n{3,}/g, '\n\n');
+      return (start > 0 ? '…' : '') + snip + (end < content.length ? '…' : '');
+    }
+
+    // ========== File System Access API (moderno) ==========
+    async function scanWithDirectoryPicker() {
+      const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+      return walkDirectoryHandle(dirHandle, dirHandle.name || 'root');
+    }
+
+    async function walkDirectoryHandle(dirHandle, currentPath, allFiles = []) {
+      for await (const entry of dirHandle.values()) {
+        const path = currentPath + '/' + entry.name;
+        if (entry.kind === 'file') {
+          if (isLuaFile(entry.name) || isResourceManifest(entry.name)) {
+            try {
+              const file = await entry.getFile();
+              const text = await file.text();
+              allFiles.push({ path, name: entry.name, content: text });
+            } catch (e) {
+              console.warn('Não foi possível ler:', path, e);
+            }
+          }
+        } else if (entry.kind === 'directory') {
+          // Ignorar pastas comuns que não interessam
+          if (!SKIP_DIRS.includes(entry.name.toLowerCase())) {
+            await walkDirectoryHandle(entry, path, allFiles);
+          }
+        }
+      }
+      return allFiles;
+    }
+
+    // ========== Fallback webkitdirectory ==========
+    function scanWithFallback(fileList) {
+      const files = [];
+      for (const file of fileList) {
+        const name = file.name;
+        const path = file.webkitRelativePath || name;
+        // ignora pastas irrelevantes (exceto a pasta raiz escolhida)
+        const dirs = path.split('/').slice(1, -1).map(d => d.toLowerCase());
+        if (dirs.some(d => SKIP_DIRS.includes(d))) continue;
+        if (isLuaFile(name) || isResourceManifest(name)) {
+          files.push({ path, name, file });
+        }
+      }
+      return files;
+    }
+
+    async function readFallbackFiles(fileEntries, onProgress) {
+      const results = [];
+      const total = fileEntries.length;
+      for (let i = 0; i < total; i++) {
+        const entry = fileEntries[i];
+        try {
+          const text = await entry.file.text();
+          results.push({ path: entry.path, name: entry.name, content: text });
+        } catch (e) {
+          console.warn('Erro a ler', entry.path, e);
+        }
+        if (onProgress) onProgress((i + 1) / total * 100);
+      }
+      return results;
+    }
+
+    // ========== Resolução de variáveis / config ==========
+    /**
+     * Tenta encontrar o valor de uma variável ou caminho Config.xxx
+     * dentro dos ficheiros de um resource.
+     * Heurísticas comuns em resources FiveM.
+     */
+    function resolveCommandValue(varOrPath, resFiles) {
+      if (!varOrPath) return null;
+
+      // Já é um literal? (não deve chegar aqui, mas por segurança)
+      if (/^['"`].*['"`]$/.test(varOrPath)) {
+        return varOrPath.slice(1, -1);
+      }
+
+      const candidates = [];
+
+      // 1. Atribuição simples: local command = 'xxx'  ou  command = "xxx"
+      //    Também: command = Config.Something
+      const simpleAssign = new RegExp(
+        `(?:local\\s+)?${escapeRegExp(varOrPath)}\\s*=\\s*(['"\`])([^'"\`]+)\\1`,
+        'gi'
+      );
+
+      // 2. Tabela Config / config: Config.command = 'xxx'  ou  config.CommandName = "xxx"
+      //    ou dentro de table: command = 'xxx',
+      const configKey = varOrPath.includes('.') ? varOrPath.split('.').pop() : varOrPath;
+
+      const configAssign = new RegExp(
+        `(?:Config|config|Shared|shared)\\s*\\.\\s*${escapeRegExp(configKey)}\\s*=\\s*(['"\`])([^'"\`]+)\\1`,
+        'gi'
+      );
+
+      // 3. Dentro de tabelas:  command = 'xxx',   ou  ['command'] = 'xxx'
+      const tableEntry = new RegExp(
+        `(?:${escapeRegExp(configKey)}\\s*=\\s*(['"\`])([^'"\`]+)\\1|\\[['"]${escapeRegExp(configKey)}['"]\\]\\s*=\\s*(['"\`])([^'"\`]+)\\3)`,
+        'gi'
+      );
+
+      // 4. Casos muito comuns:  local command = Config.Command  →  depois resolvemos Config.Command
+      const refToConfig = new RegExp(
+        `(?:local\\s+)?${escapeRegExp(varOrPath)}\\s*=\\s*((?:Config|config|Shared|shared)\\.[A-Za-z_][\\w\\.]*)`,
+        'i'
+      );
+
+      for (const f of resFiles) {
+        if (!f.content) continue;
+
+        // Prioridade a ficheiros de config
+        const isConfigFile = /config|shared|settings/i.test(f.name);
+
+        let m;
+
+        // literais diretos
+        simpleAssign.lastIndex = 0;
+        while ((m = simpleAssign.exec(f.content)) !== null) {
+          candidates.push({ value: m[2], file: f.path, score: isConfigFile ? 10 : 5 });
+        }
+
+        configAssign.lastIndex = 0;
+        while ((m = configAssign.exec(f.content)) !== null) {
+          candidates.push({ value: m[2], file: f.path, score: isConfigFile ? 12 : 7 });
+        }
+
+        tableEntry.lastIndex = 0;
+        while ((m = tableEntry.exec(f.content)) !== null) {
+          const val = m[2] || m[4];
+          if (val) candidates.push({ value: val, file: f.path, score: isConfigFile ? 9 : 4 });
+        }
+
+        // referência a outro caminho de config
+        const refMatch = f.content.match(refToConfig);
+        if (refMatch) {
+          const deeper = resolveCommandValue(refMatch[1], resFiles);
+          if (deeper) {
+            candidates.push({ value: deeper, file: f.path, score: isConfigFile ? 11 : 6 });
+          }
+        }
+      }
+
+      if (candidates.length === 0) return null;
+
+      // Escolher o de maior score (preferir config files)
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates[0].value;
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // ========== Análise ==========
+    function analyzeFiles(files) {
+      // 1. Identificar roots de resources (pastas que contêm fxmanifest.lua)
+      const resourceRoots = new Map(); // path do manifest -> resource name
+
+      for (const f of files) {
+        if (isResourceManifest(f.name)) {
+          const parts = f.path.replace(/\\/g, '/').split('/');
+          parts.pop();
+          const resourcePath = parts.join('/');
+          const resourceName = parts[parts.length - 1] || resourcePath;
+          resourceRoots.set(resourcePath, resourceName);
+        }
+      }
+
+      // 2. Agrupar ficheiros por resource
+      const byResource = new Map();
+
+      for (const f of files) {
+        if (!isLuaFile(f.name) && !isResourceManifest(f.name)) continue;
+
+        let bestRoot = null;
+        let bestLen = -1;
+        const normalized = f.path.replace(/\\/g, '/');
+
+        for (const [root] of resourceRoots) {
+          if (normalized === root || normalized.startsWith(root + '/')) {
+            if (root.length > bestLen) {
+              bestLen = root.length;
+              bestRoot = root;
+            }
+          }
+        }
+
+        const resName = bestRoot ? resourceRoots.get(bestRoot) : '(fora de resource / root)';
+        if (!byResource.has(resName)) byResource.set(resName, []);
+        byResource.get(resName).push(f);
+      }
+
+      // 3. Procurar chamadas + tentar resolver variáveis
+      const results = [];
+
+      for (const [resourceName, resFiles] of byResource) {
+        const matches = [];
+        const seen = new Set();
+
+        for (const f of resFiles) {
+          if (!f.content) continue;
+
+          for (const pat of CALL_PATTERNS) {
+            pat.regex.lastIndex = 0;
+            let m;
+
+            while ((m = pat.regex.exec(f.content)) !== null) {
+              // Grupos: m[2] = literal (quando há aspas), m[3] = variável/caminho
+              const literal = m[2] || null;
+              const variable = m[3] || null;
+              const raw = literal || variable;
+
+              if (!raw) continue;
+
+              const key = f.path + '|' + m.index + '|' + raw;
+              if (seen.has(key)) continue;
+              seen.add(key);
+
+              let commandName = literal;
+              let resolvedFrom = null;
+
+              if (!commandName && variable) {
+                const resolved = resolveCommandValue(variable, resFiles);
+                if (resolved) {
+                  commandName = resolved;
+                  resolvedFrom = variable;
+                } else {
+                  // Fica como variável não resolvida (ainda mostramos)
+                  commandName = null;
+                }
+              }
+
+              const snippet = getSnippet(f.content, m.index);
+
+              matches.push({
+                file: f.path,
+                pattern: pat.name,
+                commandName: commandName,
+                variable: variable || null,
+                resolvedFrom: resolvedFrom,
+                snippet,
+                index: m.index
+              });
+            }
+          }
+        }
+
+        if (matches.length > 0) {
+          matches.sort((a, b) => a.file.localeCompare(b.file) || a.index - b.index);
+          results.push({ resource: resourceName, matches });
+        }
+      }
+
+      results.sort((a, b) => a.resource.localeCompare(b.resource));
+      return results;
+    }
+
+    // ========== Render ==========
+    function renderResults(data, filter = '') {
+      lastResults = data;
+      resultsList.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+
+      let filtered = data;
+      if (q) {
+        filtered = data.filter(r => {
+          if (r.resource.toLowerCase().includes(q)) return true;
+          return r.matches.some(m =>
+            (m.commandName && m.commandName.toLowerCase().includes(q)) ||
+            (m.variable && m.variable.toLowerCase().includes(q)) ||
+            m.file.toLowerCase().includes(q) ||
+            m.pattern.toLowerCase().includes(q)
+          );
+        }).map(r => {
+          if (r.resource.toLowerCase().includes(q)) return r;
+          return {
+            ...r,
+            matches: r.matches.filter(m =>
+              (m.commandName && m.commandName.toLowerCase().includes(q)) ||
+              (m.variable && m.variable.toLowerCase().includes(q)) ||
+              m.file.toLowerCase().includes(q) ||
+              m.pattern.toLowerCase().includes(q)
+            )
+          };
+        }).filter(r => r.matches.length > 0);
+      }
+
+      if (filtered.length === 0) {
+        emptyState.style.display = 'block';
+        btnExport.style.display = 'none';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      btnExport.style.display = 'inline-flex';
+
+      for (const r of filtered) {
+        const card = document.createElement('div');
+        card.className = 'resource-card';
+
+        const header = document.createElement('div');
+        header.className = 'resource-header';
+        header.innerHTML = `
+          <span class="resource-name">${escapeHtml(r.resource)}</span>
+          <span class="badge">${r.matches.length} ocorrência${r.matches.length !== 1 ? 's' : ''}</span>
+        `;
+        header.addEventListener('click', () => card.classList.toggle('open'));
+
+        const body = document.createElement('div');
+        body.className = 'resource-body';
+
+        for (const m of r.matches) {
+          const div = document.createElement('div');
+          div.className = 'match';
+
+          let label = escapeHtml(m.pattern);
+          if (m.commandName) {
+            label += ' → <strong style="color:#86efac">/' + escapeHtml(m.commandName) + '</strong>';
+            if (m.resolvedFrom) {
+              label += ` <span style="color:var(--text-muted);font-size:0.8rem">(resolvido de <code>${escapeHtml(m.resolvedFrom)}</code>)</span>`;
+            }
+          } else if (m.variable) {
+            label += ` → <span style="color:var(--warning)">variável: ${escapeHtml(m.variable)}</span> <span style="color:var(--text-muted);font-size:0.8rem">(não resolvido)</span>`;
+          }
+
+          div.innerHTML = `
+            <div class="match-file">${escapeHtml(m.file)}</div>
+            <div class="match-pattern" style="display:inline-block">${label}</div>
+            <div class="match-snippet">${escapeHtml(m.snippet)}</div>
+          `;
+          body.appendChild(div);
+        }
+
+        card.appendChild(header);
+        card.appendChild(body);
+        resultsList.appendChild(card);
+      }
+    }
+
+    // ========== Fluxo principal ==========
+    async function startScan(getFilesFn) {
+      btnSelect.disabled = true;
+      btnClear.disabled = true;
+      progressWrap.classList.add('visible');
+      setProgress(0);
+      setStatus('A analisar ficheiros…');
+      statsEl.style.display = 'none';
+      resultsEl.classList.remove('visible');
+
+      try {
+        let files;
+
+        if (typeof getFilesFn === 'function') {
+          // moderno
+          setStatus('A percorrer pastas…');
+          files = await getFilesFn();
+          setProgress(40);
+        } else {
+          // fallback já tem a lista
+          files = getFilesFn;
+        }
+
+        // se ainda não tem content (fallback)
+        if (files.length && files[0].file && !files[0].content) {
+          setStatus('A ler conteúdo dos ficheiros…');
+          files = await readFallbackFiles(files, (pct) => setProgress(40 + pct * 0.4));
+        } else {
+          setProgress(70);
+        }
+
+        setStatus(`A analisar ${files.length} ficheiros…`);
+        const results = analyzeFiles(files);
+        setProgress(100);
+
+        // stats
+        const resourceCount = new Set(files.filter(f => isResourceManifest(f.name)).map(f => {
+          const parts = f.path.replace(/\\/g, '/').split('/');
+          parts.pop();
+          return parts[parts.length - 1] || 'root';
+        })).size;
+
+        document.getElementById('statFiles').textContent = files.length;
+        document.getElementById('statResources').textContent = resourceCount;
+        document.getElementById('statWithCmds').textContent = results.length;
+        statsEl.style.display = 'flex';
+
+        renderResults(results);
+        resultsEl.classList.add('visible');
+        setStatus(results.length > 0
+          ? `Concluído. ${results.length} resource(s) com funções de comando encontrados.`
+          : 'Concluído. Nenhum padrão de comando encontrado.');
+      } catch (err) {
+        console.error(err);
+        if (err.name === 'AbortError') {
+          setStatus('Seleção cancelada.');
+        } else if (err.name === 'SecurityError' || err.name === 'NotAllowedError') {
+          // seletor moderno bloqueado: o próximo clique usa o modo compatível
+          forceFallback = true;
+          setStatus('Seletor moderno bloqueado neste contexto. Clica outra vez em "Selecionar pasta" para usar o modo compatível.');
+        } else {
+          setStatus('Erro: ' + (err.message || err));
+        }
+      } finally {
+        btnSelect.disabled = false;
+        btnClear.disabled = false;
+        setTimeout(() => progressWrap.classList.remove('visible'), 600);
+      }
+    }
+
+    // ========== Eventos ==========
+    btnSelect.addEventListener('click', async () => {
+      // Fallback chamado de forma síncrona dentro do clique (obrigatório para abrir o seletor)
+      if (forceFallback || !canUseDirectoryPicker()) {
+        fallbackInput.click();
+        return;
+      }
+      await startScan(scanWithDirectoryPicker);
+    });
+
+    fallbackInput.addEventListener('change', async () => {
+      const list = Array.from(fallbackInput.files || []);
+      if (!list.length) return;
+      const entries = scanWithFallback(list);
+      await startScan(entries);
+      fallbackInput.value = '';
+    });
+
+    btnClear.addEventListener('click', () => {
+      lastResults = [];
+      resultsList.innerHTML = '';
+      resultsEl.classList.remove('visible');
+      statsEl.style.display = 'none';
+      emptyState.style.display = 'none';
+      btnExport.style.display = 'none';
+      searchInput.value = '';
+      setStatus('Resultados limpos. Pronto para nova análise.');
+      btnClear.disabled = true;
+    });
+
+    searchInput.addEventListener('input', () => {
+      renderResults(lastResults, searchInput.value);
+    });
+
+    btnExport.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(lastResults, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'fivem-commands-scan.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Detetar suporte
+    if (!canUseDirectoryPicker()) {
+      setStatus('A usar o seletor de pastas compatível (webkitdirectory). Escolhe a pasta resources do teu servidor.');
+    }
+  </script>
+</body>
+</html>
