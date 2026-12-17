@@ -1,1569 +1,2017 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic Menu System</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Projectli - Menu Cibernético</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* -------------------------------------------------------------------------- */
+        /*                                  VARIÁVEIS CSS                             */
+        /* -------------------------------------------------------------------------- */
+        :root {
+            /* Cores do tema cibernético */
+            --neon-blue: #007bff;
+            --neon-cyan: #00f7ff;
+            --neon-purple: #6a5acd;
+            --matrix-green: #00ff41;
+            
+            /* Gradientes */
+            --bg-gradient: linear-gradient(135deg, #0a0a16 0%, #1a1a2e 100%);
+            --sidebar-gradient: linear-gradient(160deg, rgba(10, 10, 22, 0.9) 0%, rgba(26, 26, 46, 0.95) 100%);
+            --card-gradient: linear-gradient(145deg, rgba(26, 26, 46, 0.8) 0%, rgba(42, 42, 72, 0.9) 100%);
+            
+            /* Efeitos */
+            --glow-effect: 0 0 15px var(--neon-blue), 0 0 30px rgba(0, 123, 255, 0.5);
+            --text-glow: 0 0 8px var(--neon-cyan);
+            --thin-border: 1px solid rgba(0, 247, 255, 0.3);
+            
+            /* Transições */
+            --transition-smooth: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            --transition-fast: all 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            
+            /* Tamanhos */
+            --sidebar-width: 280px;
+            --sidebar-collapsed: 80px;
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                                  ANIMAÇÕES                                 */
+        /* -------------------------------------------------------------------------- */
+        @keyframes pulse {
+            0% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+        
+        @keyframes scanline {
+            0% { top: -100%; }
+            100% { top: 100%; }
+        }
+        
+        @keyframes hologram-float {
+            0%, 100% { transform: translateY(0) rotateX(0deg); }
+            50% { transform: translateY(-10px) rotateX(5deg); }
+        }
+        
+        @keyframes neon-flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+                text-shadow: 0 0 8px var(--neon-cyan), 0 0 16px var(--neon-blue);
+            }
+            20%, 24%, 55% {
+                text-shadow: 0 0 4px var(--neon-cyan), 0 0 8px var(--neon-blue);
+            }
+        }
+        
+        @keyframes rgb-sweep {
+            0% { box-shadow: 0 0 10px 2px rgba(255, 0, 0, 0.7); }
+            33% { box-shadow: 0 0 10px 2px rgba(0, 255, 0, 0.7); }
+            66% { box-shadow: 0 0 10px 2px rgba(0, 0, 255, 0.7); }
+            100% { box-shadow: 0 0 10px 2px rgba(255, 0, 0, 0.7); }
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                                  CSS BASE                                  */
+        /* -------------------------------------------------------------------------- */
         * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
         }
-
-        :root {
-            --sidebar-width: 280px;
-            --sidebar-collapsed: 70px;
-            --bg-primary: #1a1a1a;
-            --bg-secondary: #2d2d2d;
-            --text-primary: #ffffff;
-            --text-secondary: #b0b0b0;
-            --accent-color: #6366f1;
-            --hover-color: #3730a3;
-            --border-color: #404040;
-            --success-color: #10b981;
-            --danger-color: #ef4444;
-            --warning-color: #f59e0b;
-        }
-
-        [data-theme="light"] {
-            --bg-primary: #ffffff;
-            --bg-secondary: #f8fafc;
-            --text-primary: #1f2937;
-            --text-secondary: #6b7280;
-            --border-color: #e5e7eb;
-        }
-
+        
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-            transition: all 0.3s ease;
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-gradient);
+            color: white;
+            overflow: hidden;
+            line-height: 1.6;
+            font-weight: 400;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            letter-spacing: 1px;
+            animation: neon-flicker 3s infinite;
+        }
+        
+        /* Scrollbar customizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-cyan);
         }
 
-        .app-container {
+        /* -------------------------------------------------------------------------- */
+        /*                                  LAYOUT GERAL                              */
+        /* -------------------------------------------------------------------------- */
+        #app {
             display: flex;
             height: 100vh;
-            overflow: hidden;
-        }
-
-        /* SIDEBAR STYLES */
-        .sidebar {
-            width: var(--sidebar-width);
-            background: var(--bg-primary);
-            border-right: 1px solid var(--border-color);
-            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            z-index: 1000;
-        }
-
-        .sidebar.collapsed {
-            width: var(--sidebar-collapsed);
-        }
-
-        .sidebar-header {
-            padding: 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 80px;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 18px;
-            font-weight: 600;
-            color: var(--accent-color);
-        }
-
-        .sidebar.collapsed .logo span {
-            display: none;
-        }
-
-        .toggle-btn {
-            background: none;
-            border: none;
-            color: var(--text-secondary);
-            cursor: pointer;
-            padding: 8px;
-            border-radius: 6px;
-            transition: all 0.2s;
-        }
-
-        .toggle-btn:hover {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-        }
-
-        /* SEARCH BAR */
-        .search-container {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .search-box {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .search-input {
-            width: 100%;
-            padding: 10px 40px 10px 12px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            color: var(--text-primary);
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-
-        .search-input:focus {
-            outline: none;
-            border-color: var(--accent-color);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-        }
-
-        .search-icon {
-            position: absolute;
-            right: 12px;
-            color: var(--text-secondary);
-            pointer-events: none;
-        }
-
-        .sidebar.collapsed .search-container {
-            padding: 16px 8px;
-        }
-
-        .sidebar.collapsed .search-input {
-            padding: 10px;
-            text-align: center;
-        }
-
-        /* MENU SECTIONS */
-        .menu-section {
-            padding: 16px 12px 8px;
-        }
-
-        .section-title {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-            padding: 0 8px;
-        }
-
-        .sidebar.collapsed .section-title {
-            display: none;
-        }
-
-        /* MENU ITEMS */
-        .menu-list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 8px 0;
-        }
-
-        .menu-item {
-            position: relative;
-            margin: 2px 8px;
-        }
-
-        .menu-link {
-            display: flex;
-            align-items: center;
-            padding: 12px 16px;
-            color: var(--text-secondary);
-            text-decoration: none;
-            border-radius: 8px;
-            transition: all 0.2s;
-            cursor: pointer;
-            gap: 12px;
-            position: relative;
-        }
-
-        .menu-link:hover {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-        }
-
-        .menu-link.active {
-            background: var(--accent-color);
-            color: white;
-        }
-
-        .menu-icon {
-            min-width: 20px;
-            text-align: center;
-            font-size: 16px;
-        }
-
-        .menu-text {
-            flex: 1;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .sidebar.collapsed .menu-text {
-            display: none;
-        }
-
-        .menu-arrow {
-            transition: transform 0.2s;
-            font-size: 12px;
-        }
-
-        .menu-item.expanded .menu-arrow {
-            transform: rotate(90deg);
-        }
-
-        .sidebar.collapsed .menu-arrow {
-            display: none;
-        }
-
-        /* SUBMENU */
-        .submenu {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-            margin-left: 20px;
-        }
-
-        .submenu.expanded {
-            max-height: 500px;
-        }
-
-        .sidebar.collapsed .submenu {
-            display: none;
-        }
-
-        .submenu-item {
-            margin: 2px 0;
-        }
-
-        .submenu-link {
-            display: flex;
-            align-items: center;
-            padding: 8px 16px;
-            color: var(--text-secondary);
-            text-decoration: none;
-            border-radius: 6px;
-            transition: all 0.2s;
-            font-size: 13px;
-            gap: 8px;
-        }
-
-        .submenu-link:hover {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-        }
-
-        .submenu-link.active {
-            background: var(--accent-color);
-            color: white;
-        }
-
-        /* ACTION BUTTONS */
-        .menu-actions {
-            position: absolute;
-            right: 8px;
-            top: 50%;
-            transform: translateY(-50%);
-            display: none;
-            gap: 4px;
-        }
-
-        .menu-item:hover .menu-actions {
-            display: flex;
-        }
-
-        .action-btn {
-            background: none;
-            border: none;
-            padding: 4px;
-            border-radius: 4px;
-            cursor: pointer;
-            color: var(--text-secondary);
-            font-size: 12px;
-            transition: all 0.2s;
-        }
-
-        .action-btn:hover {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-        }
-
-        /* CONTENT AREA */
-        .content-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            background: var(--bg-secondary);
-        }
-
-        .content-header {
-            padding: 20px 24px;
-            border-bottom: 1px solid var(--border-color);
-            background: var(--bg-primary);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .breadcrumb {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--text-secondary);
-            font-size: 14px;
-        }
-
-        .content-body {
-            flex: 1;
+            width: 100vw;
             position: relative;
             overflow: hidden;
         }
-
-        .content-frame {
-            width: 100%;
-            height: 100%;
-            border: none;
-            background: white;
-        }
-
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100%;
-            color: var(--text-secondary);
-            text-align: center;
-        }
-
-        .empty-icon {
-            font-size: 48px;
-            margin-bottom: 16px;
-            color: var(--border-color);
-        }
-
-        /* CONTROLS */
-        .controls {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .control-btn {
-            background: none;
-            border: 1px solid var(--border-color);
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            color: var(--text-primary);
-            transition: all 0.2s;
-            font-size: 14px;
-        }
-
-        .control-btn:hover {
-            background: var(--bg-secondary);
-            border-color: var(--accent-color);
-        }
-
-        .control-btn.active {
-            background: var(--accent-color);
-            border-color: var(--accent-color);
-            color: white;
-        }
-
-        /* FOOTER */
-        .sidebar-footer {
-            padding: 16px 20px;
-            border-top: 1px solid var(--border-color);
-        }
-
-        .footer-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 8px 0;
-            color: var(--text-secondary);
-            font-size: 13px;
-        }
-
-        .sidebar.collapsed .footer-item span {
-            display: none;
-        }
-
-        /* TOOLTIP */
-        .tooltip {
+        
+        /* Efeito de grid holográfico no fundo */
+        #app::before {
+            content: "";
             position: absolute;
-            left: 100%;
-            top: 50%;
-            transform: translateY(-50%);
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            white-space: nowrap;
-            margin-left: 12px;
-            z-index: 1000;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        .sidebar.collapsed .menu-item:hover .tooltip {
-            opacity: 1;
-        }
-
-        /* MODALS */
-        .modal {
-            position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            display: none;
+            background: 
+                linear-gradient(rgba(0, 123, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 123, 255, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                                   SIDEBAR                                  */
+        /* -------------------------------------------------------------------------- */
+        #sidebar {
+            width: var(--sidebar-width);
+            background: var(--sidebar-gradient);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            transition: var(--transition-smooth);
+            flex-shrink: 0;
+            position: relative;
+            z-index: 10;
+            border-right: var(--thin-border);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+        
+        /* Efeito de borda luminosa */
+        #sidebar::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            box-shadow: 0 0 10px var(--neon-cyan);
+            animation: rgb-sweep 6s infinite;
+        }
+        
+        /* Efeito de scanline holográfico */
+        #sidebar::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to bottom, 
+                transparent, 
+                rgba(0, 247, 255, 0.5), 
+                transparent);
+            animation: scanline 8s linear infinite;
+            z-index: 11;
+            pointer-events: none;
+        }
+        
+        #sidebar.collapsed {
+            width: var(--sidebar-collapsed);
+        }
+        
+        #sidebar-header {
+            display: flex;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: var(--thin-border);
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        #sidebar-header .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(145deg, var(--neon-blue), var(--neon-purple));
+            border-radius: 8px;
+            display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 2000;
+            font-size: 24px;
+            color: white;
+            margin-right: 10px;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            box-shadow: var(--glow-effect);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            position: relative;
+            overflow: hidden;
         }
-
-        .modal.active {
+        
+        #sidebar-header .logo::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                to bottom right, 
+                rgba(255, 255, 255, 0) 0%, 
+                rgba(255, 255, 255, 0) 30%, 
+                rgba(255, 255, 255, 0.3) 45%, 
+                rgba(255, 255, 255, 0) 60%
+            );
+            transform: rotate(30deg);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { transform: rotate(30deg) translate(-30%, -30%); }
+            100% { transform: rotate(30deg) translate(30%, 30%); }
+        }
+        
+        #sidebar-header .logo:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px var(--neon-blue), 0 0 40px rgba(0, 123, 255, 0.7);
+        }
+        
+        #sidebar-header .app-title {
+            font-weight: 700;
+            font-size: 20px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 1;
+            transition: var(--transition-smooth);
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: var(--text-glow);
+        }
+        
+        #sidebar.collapsed #sidebar-header .app-title {
+            opacity: 0;
+            width: 0;
+            margin-right: 0;
+        }
+        
+        #sidebar-header .workspace-dropdown {
             display: flex;
+            align-items: center;
+            background: rgba(26, 26, 46, 0.7);
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-left: auto;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            border: var(--thin-border);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #sidebar-header .workspace-dropdown:hover {
+            background: rgba(42, 42, 72, 0.9);
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+        }
+        
+        #sidebar-header .workspace-dropdown::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(0, 247, 255, 0.1),
+                transparent
+            );
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+        
+        #sidebar-header .workspace-dropdown:hover::before {
+            transform: translateX(100%);
+        }
+        
+        #sidebar-header .workspace-dropdown .icon {
+            font-size: 18px;
+            margin-right: 8px;
+            color: var(--neon-cyan);
+        }
+        
+        #sidebar-header .workspace-dropdown .text {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 1;
+            transition: var(--transition-smooth);
+        }
+        
+        #sidebar.collapsed #sidebar-header .workspace-dropdown {
+            opacity: 0;
+            width: 0;
+            padding: 0;
+            margin: 0;
+            pointer-events: none;
         }
 
-        .modal-content {
-            background: var(--bg-primary);
-            border-radius: 12px;
-            padding: 24px;
-            width: 90%;
-            max-width: 500px;
-            border: 1px solid var(--border-color);
+        /* Menu de navegação */
+        #menu-list {
+            list-style: none;
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+            position: relative;
+            z-index: 2;
         }
-
-        .modal-header {
+        
+        #menu-list .menu-category-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            padding-left: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 1;
+            transition: var(--transition-smooth);
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+        
+        #sidebar.collapsed #menu-list .menu-category-title {
+            opacity: 0;
+            width: 0;
+        }
+        
+        #menu-list li {
+            margin-bottom: 4px;
+            position: relative;
+        }
+        
+        #menu-list a.menu-item,
+        #menu-list .menu-item-parent {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 6px;
+            color: white;
+            text-decoration: none;
+            transition: var(--transition-fast);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: rgba(26, 26, 46, 0.5);
+            border: 1px solid transparent;
+            position: relative;
+        }
+        
+        #menu-list a.menu-item::before,
+        #menu-list .menu-item-parent::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--neon-blue);
+            transform: scaleY(0);
+            transform-origin: bottom;
+            transition: transform 0.3s ease;
+        }
+        
+        #menu-list a.menu-item:hover,
+        #menu-list .menu-item-parent:hover {
+            background: rgba(42, 42, 72, 0.7);
+            border-color: rgba(0, 247, 255, 0.3);
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+        }
+        
+        #menu-list a.menu-item:hover::before,
+        #menu-list .menu-item-parent:hover::before {
+            transform: scaleY(1);
+        }
+        
+        #menu-list a.menu-item.active,
+        #menu-list .menu-item-parent.active {
+            background: rgba(0, 123, 255, 0.2);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 123, 255, 0.3);
+        }
+        
+        #menu-list a.menu-item.active::before,
+        #menu-list .menu-item-parent.active::before {
+            transform: scaleY(1);
+            background: var(--neon-cyan);
+        }
+        
+        #menu-list .menu-item-icon {
+            font-size: 18px;
+            margin-right: 12px;
+            width: 24px;
+            text-align: center;
+            flex-shrink: 0;
+            color: var(--neon-cyan);
+        }
+        
+        #sidebar.collapsed #menu-list .menu-item-icon {
+            margin-right: 0;
+            width: 100%;
+        }
+        
+        #menu-list .menu-item-text {
+            opacity: 1;
+            transition: var(--transition-smooth);
+            flex-grow: 1;
+        }
+        
+        #sidebar.collapsed #menu-list .menu-item-text {
+            opacity: 0;
+            width: 0;
+        }
+        
+        #menu-list .menu-item-arrow {
+            margin-left: auto;
+            transition: var(--transition-smooth);
+            opacity: 1;
+            flex-shrink: 0;
+            color: var(--neon-cyan);
+        }
+        
+        #sidebar.collapsed #menu-list .menu-item-arrow {
+            opacity: 0;
+            width: 0;
+        }
+        
+        #menu-list .menu-item-parent.expanded .menu-item-arrow {
+            transform: rotate(90deg);
+        }
+        
+        #menu-list .submenu {
+            list-style: none;
+            padding-left: 40px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        #sidebar.collapsed #menu-list .submenu {
+            padding-left: 0;
+        }
+        
+        #menu-list .submenu.expanded {
+            max-height: 500px;
+        }
+        
+        #menu-list .submenu a.menu-item {
+            padding: 10px 12px;
+            font-size: 14px;
+            background: rgba(16, 16, 36, 0.5);
+        }
+        
+        #sidebar.collapsed #menu-list .submenu a.menu-item {
+            padding: 12px 0;
+            justify-content: center;
+        }
+        
+        #sidebar-footer {
+            padding-top: 20px;
+            border-top: var(--thin-border);
+            margin-top: 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
         }
-
-        .modal-title {
-            font-size: 18px;
-            font-weight: 600;
+        
+        #sidebar-footer .user-info {
+            display: flex;
+            align-items: center;
+            opacity: 1;
+            transition: var(--transition-smooth);
         }
-
-        .close-btn {
-            background: none;
-            border: none;
+        
+        #sidebar.collapsed #sidebar-footer .user-info {
+            opacity: 0;
+            width: 0;
+            pointer-events: none;
+        }
+        
+        #sidebar-footer .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, var(--neon-blue), var(--neon-purple));
+            margin-right: 10px;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+        }
+        
+        #sidebar-footer .user-avatar::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                to bottom right, 
+                rgba(255, 255, 255, 0) 0%, 
+                rgba(255, 255, 255, 0) 30%, 
+                rgba(255, 255, 255, 0.3) 45%, 
+                rgba(255, 255, 255, 0) 60%
+            );
+            transform: rotate(30deg);
+            animation: shine 3s infinite;
+        }
+        
+        #sidebar-footer .user-details strong {
+            display: block;
+            font-weight: 500;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+        }
+        
+        #sidebar-footer .user-details span {
+            font-size: 12px;
+            color: var(--neon-cyan);
+        }
+        
+        #sidebar-toggle {
+            background: rgba(26, 26, 46, 0.7);
+            border: var(--thin-border);
+            color: var(--neon-cyan);
             font-size: 20px;
             cursor: pointer;
-            color: var(--text-secondary);
-            padding: 4px;
-        }
-
-        .form-group {
-            margin-bottom: 16px;
-        }
-
-        .form-label {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-primary);
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 10px 12px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: var(--text-primary);
-            font-size: 14px;
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: var(--accent-color);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-        }
-
-        .form-actions {
-            display: flex;
-            gap: 12px;
-            justify-content: flex-end;
-            margin-top: 24px;
-        }
-
-        .btn {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 500;
-            transition: all 0.2s;
-        }
-
-        .btn-primary {
-            background: var(--accent-color);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: var(--hover-color);
-        }
-
-        .btn-secondary {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-        }
-
-        .btn-secondary:hover {
-            background: var(--border-color);
-        }
-
-        /* DRAG AND DROP */
-        .menu-item.dragging {
-            opacity: 0.5;
-        }
-
-        .menu-item.drag-over {
-            border-left: 3px solid var(--accent-color);
-        }
-
-        /* LOADING */
-        .loading {
+            padding: 8px;
+            border-radius: 50%;
+            transition: var(--transition-fast);
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 11;
+            width: 40px;
+            height: 40px;
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 100%;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        #sidebar-toggle:hover {
+            background: rgba(42, 42, 72, 0.9);
+            box-shadow: 0 0 15px var(--neon-blue);
+            transform: scale(1.1);
+        }
+        
+        #sidebar.collapsed #sidebar-toggle {
+            right: 20px;
+        }
+        
+        /* Resizer do Sidebar */
+        #sidebar-resizer {
+            width: 8px;
+            cursor: ew-resize;
+            position: absolute;
+            right: -4px;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+            background: transparent;
+            transition: background 0.2s ease;
+        }
+        
+        #sidebar-resizer:hover {
+            background: rgba(0, 247, 255, 0.3);
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                                ÁREA DE CONTEÚDO                            */
+        /* -------------------------------------------------------------------------- */
+        #content-area {
+            flex-grow: 1;
+            background: var(--bg-gradient);
+            display: flex;
             flex-direction: column;
-            gap: 16px;
+            position: relative;
+            overflow: hidden;
         }
-
-        .spinner {
-            width: 32px;
-            height: 32px;
-            border: 3px solid var(--border-color);
-            border-top: 3px solid var(--accent-color);
+        
+        #content-area::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(0, 123, 255, 0.1) 0%, transparent 30%),
+                radial-gradient(circle at 80% 70%, rgba(0, 247, 255, 0.1) 0%, transparent 30%);
+            z-index: -1;
+        }
+        
+        #content-header {
+            display: flex;
+            align-items: center;
+            padding: 16px 24px;
+            background: rgba(26, 26, 46, 0.8);
+            border-bottom: var(--thin-border);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            position: relative;
+            z-index: 5;
+        }
+        
+        #content-header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+        
+        #content-header .search-bar {
+            flex-grow: 1;
+            position: relative;
+            max-width: 500px;
+        }
+        
+        #content-header .search-bar input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 1px solid rgba(0, 247, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(16, 16, 36, 0.7);
+            color: white;
+            font-size: 16px;
+            transition: var(--transition-fast);
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        #content-header .search-bar input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        #content-header .search-bar input:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 247, 255, 0.3);
+            background: rgba(16, 16, 36, 0.9);
+        }
+        
+        #content-header .search-bar .fa-search {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--neon-cyan);
+            z-index: 2;
+        }
+        
+        #content-header .header-actions {
+            display: flex;
+            align-items: center;
+            margin-left: 20px;
+        }
+        
+        #content-header .header-actions button {
+            background: linear-gradient(145deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-left: 10px;
+            transition: var(--transition-fast);
+            white-space: nowrap;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+        }
+        
+        #content-header .header-actions button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                transparent
+            );
+            transition: 0.5s;
+        }
+        
+        #content-header .header-actions button:hover {
+            background: linear-gradient(145deg, #0066cc, #5a4bbd);
+            box-shadow: 0 0 20px rgba(0, 123, 255, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        #content-header .header-actions button:hover::before {
+            left: 100%;
+        }
+        
+        #content-header .header-actions .icon-button {
+            background: rgba(26, 26, 46, 0.7);
+            border: var(--thin-border);
+            color: var(--neon-cyan);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 10px;
             border-radius: 50%;
-            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            transition: var(--transition-fast);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
         }
-
+        
+        #content-header .header-actions .icon-button::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 247, 255, 0.3) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.3s ease;
+        }
+        
+        #content-header .header-actions .icon-button:hover {
+            background: rgba(42, 42, 72, 0.9);
+            box-shadow: 0 0 15px rgba(0, 123, 255, 0.3);
+            color: white;
+        }
+        
+        #content-header .header-actions .icon-button:hover::after {
+            transform: scale(1.5);
+            opacity: 0;
+        }
+        
+        #content-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: rgba(16, 16, 36, 0.5);
+        }
+        
+        /* Loading Overlay */
+        #loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            z-index: 99;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition-smooth);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        #loading-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid var(--neon-cyan);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            position: relative;
+        }
+        
+        .spinner::after {
+            content: "";
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            border-top-color: var(--neon-blue);
+            animation: spin 1.5s linear infinite;
+        }
+        
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
 
-        /* RESPONSIVE */
-        @media (max-width: 768px) {
-            .sidebar {
-                position: absolute;
-                height: 100%;
-                z-index: 1001;
-                transform: translateX(-100%);
-            }
-
-            .sidebar.mobile-open {
-                transform: translateX(0);
-            }
-
-            .content-area {
-                width: 100%;
-            }
-        }
-
-        /* SCROLLBAR */
-        .menu-list::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .menu-list::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .menu-list::-webkit-scrollbar-thumb {
-            background: var(--border-color);
-            border-radius: 3px;
-        }
-
-        .menu-list::-webkit-scrollbar-thumb:hover {
-            background: var(--text-secondary);
-        }
-
-        /* NOTIFICATIONS */
-        .notification {
+        /* -------------------------------------------------------------------------- */
+        /*                                INTERFACE DE EDIÇÃO                         */
+        /* -------------------------------------------------------------------------- */
+        #editor-modal {
             position: fixed;
-            top: 20px;
-            right: 20px;
-            background: var(--success-color);
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition-smooth);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        #editor-modal.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .editor-content {
+            background: var(--card-gradient);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
             color: white;
-            padding: 12px 16px;
-            border-radius: 8px;
-            z-index: 3000;
-            transform: translateX(400px);
-            transition: transform 0.3s ease;
+            border: var(--thin-border);
+            position: relative;
+            transform-style: preserve-3d;
+            animation: hologram-float 6s ease-in-out infinite;
+        }
+        
+        .editor-content::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                135deg,
+                rgba(0, 123, 255, 0.1) 0%,
+                rgba(0, 247, 255, 0.05) 50%,
+                rgba(106, 90, 205, 0.1) 100%
+            );
+            border-radius: 12px;
+            z-index: -1;
+        }
+        
+        .editor-content h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: var(--neon-cyan);
+            text-shadow: var(--text-glow);
+        }
+        
+        .editor-content .close-button {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(26, 26, 46, 0.7);
+            border: var(--thin-border);
+            font-size: 20px;
+            color: var(--neon-cyan);
+            cursor: pointer;
+            transition: var(--transition-fast);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .editor-content .close-button:hover {
+            color: white;
+            background: rgba(255, 0, 0, 0.5);
+            transform: rotate(90deg);
+        }
+        
+        .editor-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed rgba(0, 247, 255, 0.3);
+        }
+        
+        .editor-section:last-of-type {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .editor-section h3 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+        
+        .editor-form label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+        }
+        
+        .editor-form input[type="text"],
+        .editor-form select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(0, 247, 255, 0.3);
+            border-radius: 6px;
+            background: rgba(16, 16, 36, 0.7);
+            color: white;
+            font-size: 16px;
+            transition: var(--transition-fast);
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        .editor-form input[type="text"]:focus,
+        .editor-form select:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 247, 255, 0.3);
+            background: rgba(16, 16, 36, 0.9);
+        }
+        
+        .editor-form .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .editor-form button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition-fast);
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .editor-form button.primary {
+            background: linear-gradient(145deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+        }
+        
+        .editor-form button.primary:hover {
+            background: linear-gradient(145deg, #0066cc, #5a4bbd);
+            box-shadow: 0 0 20px rgba(0, 123, 255, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .editor-form button.secondary {
+            background: rgba(26, 26, 46, 0.7);
+            color: var(--neon-cyan);
+            border: var(--thin-border);
+        }
+        
+        .editor-form button.secondary:hover {
+            background: rgba(42, 42, 72, 0.9);
+            color: white;
+        }
+        
+        .menu-items-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+        
+        .menu-items-list li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px dashed rgba(0, 247, 255, 0.2);
+            transition: var(--transition-fast);
+        }
+        
+        .menu-items-list li:hover {
+            background: rgba(26, 26, 46, 0.5);
+            transform: translateX(5px);
+        }
+        
+        .menu-items-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .menu-items-list .item-info {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+        }
+        
+        .menu-items-list .item-info .fa-icon {
+            margin-right: 10px;
+            color: var(--neon-cyan);
+            width: 20px;
+            text-align: center;
+        }
+        
+        .menu-items-list .item-info span {
+            font-weight: 500;
+        }
+        
+        .menu-items-list .item-info small {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .menu-items-list .item-actions button {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 16px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: var(--transition-fast);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .menu-items-list .item-actions button:hover {
+            color: var(--neon-cyan);
+            background: rgba(0, 123, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .menu-items-list .item-actions button.delete-btn:hover {
+            color: #ff3860;
+            background: rgba(255, 56, 96, 0.2);
+        }
+        
+        .editor-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+        
+        .editor-controls button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition-fast);
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .editor-controls button i {
+            font-size: 16px;
+        }
+        
+        .editor-controls button.export {
+            background: linear-gradient(145deg, #2ecc71, #27ae60);
+            color: white;
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+        }
+        
+        .editor-controls button.export:hover {
+            background: linear-gradient(145deg, #27ae60, #219653);
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .editor-controls button.import {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            color: white;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .editor-controls button.import:hover {
+            background: linear-gradient(145deg, #2980b9, #2472a4);
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .editor-controls button.reset {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: white;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.3);
+        }
+        
+        .editor-controls button.reset:hover {
+            background: linear-gradient(145deg, #c0392b, #a5281b);
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        /* Input de ficheiro oculto para importação */
+        #import-file-input {
+            display: none;
         }
 
-        .notification.show {
-            transform: translateX(0);
+        /* -------------------------------------------------------------------------- */
+        /*                                  TEMA CLARO/ESCURO                         */
+        /* -------------------------------------------------------------------------- */
+        #theme-toggle {
+            background: rgba(26, 26, 46, 0.7);
+            border: var(--thin-border);
+            color: var(--neon-cyan);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 50%;
+            transition: var(--transition-fast);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 10px;
+        }
+        
+        #theme-toggle:hover {
+            background: rgba(42, 42, 72, 0.9);
+            box-shadow: 0 0 15px rgba(0, 123, 255, 0.3);
+            color: white;
         }
 
-        .notification.error {
-            background: var(--danger-color);
-        }
-
-        .notification.warning {
-            background: var(--warning-color);
+        /* -------------------------------------------------------------------------- */
+        /*                                  MEDIA QUERIES                             */
+        /* -------------------------------------------------------------------------- */
+        @media (max-width: 768px) {
+            #sidebar {
+                width: var(--sidebar-collapsed) !important;
+                padding: 16px 8px;
+            }
+            
+            #sidebar.collapsed {
+                width: var(--sidebar-collapsed) !important;
+            }
+            
+            #sidebar-toggle {
+                display: none;
+            }
+            
+            #sidebar-resizer {
+                display: none;
+            }
+            
+            #sidebar-header .app-title,
+            #sidebar-header .workspace-dropdown,
+            #menu-list .menu-category-title,
+            #menu-list .menu-item-text,
+            #menu-list .menu-item-arrow,
+            #sidebar-footer .user-info {
+                opacity: 0;
+                width: 0;
+                pointer-events: none;
+            }
+            
+            #sidebar-header .logo {
+                margin-right: 0;
+            }
+            
+            #menu-list .submenu {
+                padding-left: 0;
+            }
+            
+            #menu-list .submenu a.menu-item {
+                padding: 12px 0;
+                justify-content: center;
+            }
+            
+            #content-header {
+                flex-wrap: wrap;
+                padding: 10px 15px;
+            }
+            
+            #content-header .search-bar {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            #content-header .header-actions {
+                margin-left: 0;
+                width: 100%;
+                justify-content: space-around;
+            }
+            
+            #content-header .header-actions button,
+            #content-header .header-actions .icon-button {
+                margin-left: 0;
+                flex-grow: 1;
+                text-align: center;
+                padding: 8px;
+            }
+            
+            #open-editor-btn {
+                font-size: 14px;
+            }
+            
+            #open-editor-btn i {
+                margin-right: 5px;
+            }
+            
+            .editor-content {
+                padding: 20px;
+            }
+            
+            .editor-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .editor-controls button {
+                flex-grow: 1;
+                justify-content: center;
+            }
         }
     </style>
 </head>
-<body data-theme="dark">
-    <div class="app-container">
-        <!-- SIDEBAR -->
-        <aside class="sidebar" id="sidebar">
-            <!-- Header -->
-            <div class="sidebar-header">
-                <div class="logo">
-                    <i class="fas fa-cube"></i>
-                    <span>MenuSystem</span>
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <aside id="sidebar">
+            <div id="sidebar-header">
+                <div class="logo" id="logo-toggle">W</div>
+                <span class="app-title">Projectli</span>
+                <div class="workspace-dropdown">
+                    <i class="fas fa-box icon"></i>
+                    <span class="text">PexyArt</span>
+                    <i class="fas fa-chevron-down icon"></i>
                 </div>
-                <button class="toggle-btn" id="toggleSidebar">
-                    <i class="fas fa-bars"></i>
+            </div>
+
+            <ul id="menu-list">
+                <!-- Itens do menu serão injetados aqui pelo JavaScript -->
+            </ul>
+
+            <div id="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar"></div>
+                    <div class="user-details">
+                        <strong>Fedi Chaouch</strong>
+                        <span>Fedi@projectli.design</span>
+                    </div>
+                </div>
+                <button id="sidebar-toggle" title="Minimizar/Maximizar Sidebar">
+                    <i class="fas fa-chevron-left"></i>
                 </button>
             </div>
-
-            <!-- Search -->
-            <div class="search-container">
-                <div class="search-box">
-                    <input type="text" class="search-input" placeholder="Buscar..." id="searchInput">
-                    <i class="fas fa-search search-icon"></i>
-                </div>
-            </div>
-
-            <!-- Menu -->
-            <div class="menu-list" id="menuList">
-                <!-- Favoritos -->
-                <div class="menu-section">
-                    <div class="section-title">Favoritos</div>
-                    <div id="favoritesList"></div>
-                </div>
-
-                <!-- Recentes -->
-                <div class="menu-section">
-                    <div class="section-title">Recentes</div>
-                    <div id="recentsList"></div>
-                </div>
-
-                <!-- Categorias -->
-                <div class="menu-section">
-                    <div class="section-title">
-                        Categorias
-                        <button class="action-btn" onclick="showAddCategoryModal()" title="Adicionar Categoria">
-                            <i class="fas fa-plus"></i>
-                        </button>
-                    </div>
-                    <div id="categoriesList"></div>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="sidebar-footer">
-                <div class="footer-item">
-                    <i class="fas fa-cog"></i>
-                    <span>Configurações</span>
-                </div>
-                <div class="footer-item">
-                    <i class="fas fa-moon" id="themeToggle" style="cursor: pointer;"></i>
-                    <span>Tema</span>
-                </div>
-            </div>
+            <div id="sidebar-resizer"></div>
         </aside>
 
-        <!-- CONTENT AREA -->
-        <main class="content-area">
-            <!-- Header -->
-            <div class="content-header">
-                <div class="breadcrumb" id="breadcrumb">
-                    <i class="fas fa-home"></i>
-                    <span>Início</span>
+        <!-- Área de Conteúdo Principal -->
+        <main id="content-area">
+            <header id="content-header">
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="menu-search-input" placeholder="Pesquisar no menu...">
                 </div>
-                <div class="controls">
-                    <button class="control-btn" id="editModeBtn" onclick="toggleEditMode()">
-                        <i class="fas fa-edit"></i> Editar
+                <div class="header-actions">
+                    <button id="open-editor-btn">
+                        <i class="fas fa-edit"></i> Editar Menu
                     </button>
-                    <button class="control-btn" onclick="exportConfig()">
-                        <i class="fas fa-download"></i> Exportar
+                    <button id="theme-toggle" title="Alternar Tema">
+                        <i class="fas fa-moon"></i>
                     </button>
-                    <button class="control-btn" onclick="importConfig()">
-                        <i class="fas fa-upload"></i> Importar
-                    </button>
+                    <button class="icon-button"><i class="fas fa-bell"></i></button>
+                    <button class="icon-button"><i class="fas fa-user-circle"></i></button>
                 </div>
-            </div>
-
-            <!-- Content Body -->
-            <div class="content-body" id="contentBody">
-                <div class="empty-state">
-                    <div class="empty-icon">
-                        <i class="fas fa-folder-open"></i>
-                    </div>
-                    <h3>Bem-vindo ao Menu System</h3>
-                    <p>Selecione uma categoria no menu lateral para começar</p>
-                </div>
+            </header>
+            <iframe id="content-frame" src="pages/welcome.html"></iframe>
+            <div id="loading-overlay">
+                <div class="spinner"></div>
             </div>
         </main>
     </div>
 
-    <!-- MODALS -->
-    <!-- Add/Edit Category Modal -->
-    <div class="modal" id="categoryModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title" id="categoryModalTitle">Adicionar Categoria</h3>
-                <button class="close-btn" onclick="hideCategoryModal()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <form id="categoryForm">
-                <div class="form-group">
-                    <label class="form-label">Nome da Categoria</label>
-                    <input type="text" class="form-input" id="categoryName" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Ícone (Font Awesome)</label>
-                    <input type="text" class="form-input" id="categoryIcon" placeholder="fas fa-folder">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Arquivo HTML (opcional)</label>
-                    <input type="text" class="form-input" id="categoryFile" placeholder="caminho/arquivo.html">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Categoria Pai (opcional)</label>
-                    <select class="form-input" id="parentCategory">
-                        <option value="">Nenhuma (Categoria Principal)</option>
+    <!-- Interface de Edição (Modal) -->
+    <div id="editor-modal">
+        <div class="editor-content">
+            <button class="close-button" id="close-editor-btn"><i class="fas fa-times"></i></button>
+            <h2>Gerenciar Itens do Menu</h2>
+
+            <div class="editor-section">
+                <h3>Adicionar Novo Item</h3>
+                <form id="add-menu-item-form" class="editor-form">
+                    <label for="item-type">Tipo:</label>
+                    <select id="item-type">
+                        <option value="category">Categoria</option>
+                        <option value="subcategory">Subcategoria</option>
                     </select>
-                </div>
-                <div class="form-actions">
-                    <button type="button" class="btn btn-secondary" onclick="hideCategoryModal()">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Salvar</button>
-                </div>
-            </form>
+
+                    <label for="parent-category" id="parent-category-label" style="display: none;">Categoria Pai:</label>
+                    <select id="parent-category" style="display: none;"></select>
+
+                    <label for="item-name">Nome:</label>
+                    <input type="text" id="item-name" placeholder="Nome do item (ex: Visão Geral)" required>
+
+                    <label for="item-path">Caminho do Ficheiro HTML (relativo):</label>
+                    <input type="text" id="item-path" placeholder="ex: pages/overview.html" required>
+
+                    <label for="item-icon">Ícone (classe Font Awesome):</label>
+                    <input type="text" id="item-icon" placeholder="ex: fas fa-home">
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary">Adicionar Item</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="editor-section">
+                <h3>Itens Existentes</h3>
+                <ul id="current-menu-items" class="menu-items-list">
+                    <!-- Itens serão listados aqui para edição/exclusão -->
+                </ul>
+            </div>
+
+            <div class="editor-controls">
+                <button id="export-menu-btn" class="export"><i class="fas fa-file-export"></i> Exportar Menu</button>
+                <button id="import-menu-btn" class="import"><i class="fas fa-file-import"></i> Importar Menu</button>
+                <input type="file" id="import-file-input" accept=".json">
+                <button id="reset-menu-btn" class="reset"><i class="fas fa-undo"></i> Resetar Menu</button>
+            </div>
         </div>
     </div>
-
-    <!-- File Import Modal -->
-    <div class="modal" id="importModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title">Importar Configurações</h3>
-                <button class="close-btn" onclick="hideImportModal()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Selecionar arquivo JSON</label>
-                <input type="file" class="form-input" id="importFile" accept=".json">
-            </div>
-            <div class="form-actions">
-                <button type="button" class="btn btn-secondary" onclick="hideImportModal()">Cancelar</button>
-                <button type="button" class="btn btn-primary" onclick="processImport()">Importar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Hidden file input for import -->
-    <input type="file" id="hiddenFileInput" style="display: none;" accept=".json">
 
     <script>
-        // GLOBAL VARIABLES
-        let menuData = {
-            categories: [],
-            favorites: [],
-            recent: [],
-            settings: {
-                theme: 'dark',
-                sidebarCollapsed: false,
-                editMode: false
-            }
-        };
+        /* -------------------------------------------------------------------------- */
+        /*                               JAVASCRIPT CORE                              */
+        /* -------------------------------------------------------------------------- */
 
-        let currentCategory = null;
-        let currentFile = null;
-        let editingCategory = null;
-        let fileCache = new Map();
+        // --- Elementos do DOM ---
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const logoToggle = document.getElementById('logo-toggle');
+        const menuList = document.getElementById('menu-list');
+        const contentFrame = document.getElementById('content-frame');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const editorModal = document.getElementById('editor-modal');
+        const openEditorBtn = document.getElementById('open-editor-btn');
+        const closeEditorBtn = document.getElementById('close-editor-btn');
+        const addMenuItemForm = document.getElementById('add-menu-item-form');
+        const itemTypeSelect = document.getElementById('item-type');
+        const parentCategorySelect = document.getElementById('parent-category');
+        const parentCategoryLabel = document.getElementById('parent-category-label');
+        const itemNameInput = document.getElementById('item-name');
+        const itemPathInput = document.getElementById('item-path');
+        const itemIconInput = document.getElementById('item-icon');
+        const currentMenuItemsList = document.getElementById('current-menu-items');
+        const exportMenuBtn = document.getElementById('export-menu-btn');
+        const importMenuBtn = document.getElementById('import-menu-btn');
+        const importFileInput = document.getElementById('import-file-input');
+        const resetMenuBtn = document.getElementById('reset-menu-btn');
+        const menuSearchInput = document.getElementById('menu-search-input');
+        const themeToggle = document.getElementById('theme-toggle');
+        const sidebarResizer = document.getElementById('sidebar-resizer');
 
-        // INITIALIZATION
-        document.addEventListener('DOMContentLoaded', function() {
-            loadData();
-            initializeEventListeners();
-            renderMenu();
-            applyTheme();
-        });
+        // --- Dados do Menu (Estado Global) ---
+        let menuData = [];
+        let activeMenuItemId = null;
+        let sidebarWidth = 280;
+        let isSidebarCollapsed = false;
 
-        function initializeEventListeners() {
-            // Sidebar toggle
-            document.getElementById('toggleSidebar').addEventListener('click', toggleSidebar);
-            
-            // Search
-            document.getElementById('searchInput').addEventListener('input', handleSearch);
-            document.getElementById('searchInput').addEventListener('keydown', function(e) {
-                if (e.key === 'Enter') {
-                    performSearch();
-                }
-            });
-
-            // Theme toggle
-            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
-
-            // Category form
-            document.getElementById('categoryForm').addEventListener('submit', handleCategorySubmit);
-
-            // Keyboard shortcuts
-            document.addEventListener('keydown', handleKeyboardShortcuts);
-
-            // Window resize
-            window.addEventListener('resize', handleResize);
+        // --- Funções de Utilidade ---
+        function generateUniqueId() {
+            return '_' + Math.random().toString(36).substr(2, 9);
         }
 
-        // DATA MANAGEMENT
-        function loadData() {
-            const saved = localStorage.getItem('menuSystemData');
-            if (saved) {
-                menuData = { ...menuData, ...JSON.parse(saved) };
+        function saveAppState() {
+            localStorage.setItem('menuData', JSON.stringify(menuData));
+            localStorage.setItem('activeMenuItemId', activeMenuItemId);
+            localStorage.setItem('sidebarWidth', sidebarWidth);
+            localStorage.setItem('isSidebarCollapsed', isSidebarCollapsed);
+        }
+
+        function loadAppState() {
+            const storedMenuData = localStorage.getItem('menuData');
+            const storedActiveId = localStorage.getItem('activeMenuItemId');
+            const storedSidebarWidth = localStorage.getItem('sidebarWidth');
+            const storedIsCollapsed = localStorage.getItem('isSidebarCollapsed');
+
+            if (storedMenuData) {
+                menuData = JSON.parse(storedMenuData);
             } else {
-                // Default data
-                menuData.categories = [
+                // Menu padrão se não houver dados salvos
+                menuData = [
+                    { id: generateUniqueId(), name: 'Minhas Tarefas', icon: 'fas fa-tasks', path: 'pages/my-tasks.html' },
+                    { id: generateUniqueId(), name: 'Atividades', icon: 'fas fa-bolt', path: 'pages/activities.html' },
+                    { type: 'category-title', name: 'MENU' },
+                    { id: generateUniqueId(), name: 'Visão Geral', icon: 'fas fa-chart-pie', path: 'pages/overview.html' },
                     {
-                        id: 1,
-                        name: 'Projetos',
-                        icon: 'fas fa-folder',
-                        file: null,
-                        parentId: null,
-                        children: [
-                            { id: 11, name: 'Projeto A', icon: 'fas fa-file', file: 'projeto-a.html', parentId: 1 },
-                            { id: 12, name: 'Projeto B', icon: 'fas fa-file', file: 'projeto-b.html', parentId: 1 }
+                        id: generateUniqueId(), name: 'Projetos', icon: 'fas fa-folder',
+                        sub: [
+                            { id: generateUniqueId(), name: 'Projeto Alpha', path: 'pages/projects/alpha.html' },
+                            { id: generateUniqueId(), name: 'Projeto Beta', path: 'pages/projects/beta.html' },
+                            { id: generateUniqueId(), name: 'Todos os Projetos', path: 'pages/projects/all.html' }
                         ]
                     },
-                    {
-                        id: 2,
-                        name: 'Documentação',
-                        icon: 'fas fa-book',
-                        file: 'docs.html',
-                        parentId: null,
-                        children: []
-                    },
-                    {
-                        id: 3,
-                        name: 'Ferramentas',
-                        icon: 'fas fa-tools',
-                        file: null,
-                        parentId: null,
-                        children: [
-                            { id: 31, name: 'Calculadora', icon: 'fas fa-calculator', file: 'calc.html', parentId: 3 },
-                            { id: 32, name: 'Editor', icon: 'fas fa-edit', file: 'editor.html', parentId: 3 }
-                        ]
-                    }
+                    { id: generateUniqueId(), name: 'Mensagens', icon: 'fas fa-envelope', path: 'pages/messages.html' },
+                    { id: generateUniqueId(), name: 'Membros da Equipe', icon: 'fas fa-users', path: 'pages/team-members.html' },
+                    { id: generateUniqueId(), name: 'Calendário', icon: 'fas fa-calendar-alt', path: 'pages/calendar.html' },
+                    { type: 'category-title', name: 'GERAL' },
+                    { id: generateUniqueId(), name: 'Configurações', icon: 'fas fa-cog', path: 'pages/settings.html' },
+                    { id: generateUniqueId(), name: 'Suporte & Ajuda', icon: 'fas fa-question-circle', path: 'pages/support.html' }
                 ];
-                saveData();
+            }
+
+            if (storedActiveId) {
+                activeMenuItemId = storedActiveId;
+            } else if (menuData.length > 0 && menuData[0].path) {
+                activeMenuItemId = menuData[0].id;
+            }
+
+            if (storedSidebarWidth) {
+                sidebarWidth = parseInt(storedSidebarWidth);
+            }
+            if (storedIsCollapsed !== null) {
+                isSidebarCollapsed = storedIsCollapsed === 'true';
             }
         }
 
-        function saveData() {
-            localStorage.setItem('menuSystemData', JSON.stringify(menuData));
-        }
-
-        // UI RENDERING
-        function renderMenu() {
-            renderCategories();
-            renderFavorites();
-            renderRecents();
-            updateParentCategoryOptions();
-        }
-
-        function renderCategories() {
-            const container = document.getElementById('categoriesList');
-            container.innerHTML = '';
-
-            menuData.categories.forEach(category => {
-                if (!category.parentId) {
-                    container.appendChild(createCategoryElement(category));
+        function findMenuItemById(id, items = menuData) {
+            for (const item of items) {
+                if (item.id === id) {
+                    return item;
                 }
-            });
+                if (item.sub) {
+                    const subItem = findMenuItemById(id, item.sub);
+                    if (subItem) return subItem;
+                }
+            }
+            return null;
         }
 
-        function createCategoryElement(category) {
-            const item = document.createElement('div');
-            item.className = 'menu-item';
-            item.dataset.categoryId = category.id;
-            item.draggable = menuData.settings.editMode;
+        // --- Renderização do Menu ---
+        function renderMenu(items = menuData, parentElement = menuList, filterText = '') {
+            parentElement.innerHTML = '';
+            const lowerCaseFilter = filterText.toLowerCase();
 
-            const hasChildren = category.children && category.children.length > 0;
-            const isExpanded = category.expanded || false;
+            items.forEach(item => {
+                if (item.type === 'category-title') {
+                    if (!filterText) {
+                        const titleLi = document.createElement('li');
+                        titleLi.className = 'menu-category-title';
+                        titleLi.textContent = item.name;
+                        parentElement.appendChild(titleLi);
+                    }
+                    return;
+                }
 
-            item.innerHTML = `
-                <div class="menu-link" onclick="handleCategoryClick(${category.id})">
-                    <i class="menu-icon ${category.icon}"></i>
-                    <span class="menu-text">${category.name}</span>
-                    ${hasChildren ? `<i class="menu-arrow fas fa-chevron-right"></i>` : ''}
-                    <div class="menu-actions">
-                        <button class="action-btn" onclick="addToFavorites(${category.id}, event)" title="Favoritar">
-                            <i class="fas fa-star"></i>
-                        </button>
-                        <button class="action-btn" onclick="editCategory(${category.id}, event)" title="Editar">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="action-btn" onclick="deleteCategory(${category.id}, event)" title="Excluir">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="tooltip">${category.name}</div>
-            `;
+                const matchesFilter = item.name.toLowerCase().includes(lowerCaseFilter) ||
+                                      (item.path && item.path.toLowerCase().includes(lowerCaseFilter));
 
-            if (hasChildren) {
-                const submenu = document.createElement('div');
-                submenu.className = `submenu ${isExpanded ? 'expanded' : ''}`;
-                
-                category.children.forEach(child => {
-                    const childItem = document.createElement('div');
-                    childItem.className = 'submenu-item';
-                    childItem.innerHTML = `
-                        <div class="submenu-link" onclick="handleCategoryClick(${child.id})">
-                            <i class="fas fa-circle" style="font-size: 6px;"></i>
-                            <span>${child.name}</span>
-                        </div>
+                let hasMatchingSubitems = false;
+                if (item.sub && item.sub.length > 0) {
+                    hasMatchingSubitems = item.sub.some(subItem =>
+                        subItem.name.toLowerCase().includes(lowerCaseFilter) ||
+                        (subItem.path && subItem.path.toLowerCase().includes(lowerCaseFilter))
+                    );
+                }
+
+                if (matchesFilter || hasMatchingSubitems || !filterText) {
+                    const li = document.createElement('li');
+                    const itemElement = document.createElement(item.path ? 'a' : 'div');
+                    itemElement.className = 'menu-item';
+                    if (item.path) {
+                        itemElement.href = '#';
+                        itemElement.dataset.path = item.path;
+                        itemElement.dataset.id = item.id;
+                    } else {
+                        itemElement.className += ' menu-item-parent';
+                        itemElement.dataset.id = item.id;
+                    }
+
+                    if (item.id === activeMenuItemId) {
+                        itemElement.classList.add('active');
+                    }
+
+                    itemElement.innerHTML = `
+                        <i class="${item.icon || 'fas fa-circle'} menu-item-icon"></i>
+                        <span class="menu-item-text">${item.name}</span>
+                        ${item.sub ? '<i class="fas fa-chevron-right menu-item-arrow"></i>' : ''}
                     `;
-                    submenu.appendChild(childItem);
-                });
 
-                item.appendChild(submenu);
-                
-                if (isExpanded) {
-                    item.classList.add('expanded');
-                }
-            }
+                    li.appendChild(itemElement);
 
-            // Drag and drop events
-            if (menuData.settings.editMode) {
-                item.addEventListener('dragstart', handleDragStart);
-                item.addEventListener('dragover', handleDragOver);
-                item.addEventListener('drop', handleDrop);
-                item.addEventListener('dragend', handleDragEnd);
-            }
+                    if (item.sub && item.sub.length > 0) {
+                        const submenuUl = document.createElement('ul');
+                        submenuUl.className = 'submenu';
+                        renderMenu(item.sub, submenuUl, filterText);
+                        li.appendChild(submenuUl);
 
-            return item;
-        }
-
-        function renderFavorites() {
-            const container = document.getElementById('favoritesList');
-            container.innerHTML = '';
-
-            menuData.favorites.forEach(favId => {
-                const category = findCategoryById(favId);
-                if (category) {
-                    const item = document.createElement('div');
-                    item.className = 'menu-item';
-                    item.innerHTML = `
-                        <div class="menu-link" onclick="handleCategoryClick(${category.id})">
-                            <i class="menu-icon ${category.icon}"></i>
-                            <span class="menu-text">${category.name}</span>
-                            <button class="action-btn" onclick="removeFromFavorites(${category.id}, event)" title="Remover dos Favoritos">
-                                <i class="fas fa-heart-broken"></i>
-                            </button>
-                        </div>
-                        <div class="tooltip">${category.name}</div>
-                    `;
-                    container.appendChild(item);
+                        itemElement.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            if (!sidebar.classList.contains('collapsed') || e.target.closest('.menu-item-parent')) {
+                                itemElement.classList.toggle('expanded');
+                                submenuUl.classList.toggle('expanded');
+                            }
+                        });
+                    } else if (item.path) {
+                        itemElement.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            loadContent(item.path, item.id);
+                        });
+                    }
+                    parentElement.appendChild(li);
                 }
             });
         }
 
-        function renderRecents() {
-            const container = document.getElementById('recentsList');
-            container.innerHTML = '';
+        function loadContent(path, id) {
+            showLoadingOverlay();
+            contentFrame.src = path;
+            activeMenuItemId = id;
+            saveAppState();
+            updateActiveMenuItem();
+        }
 
-            menuData.recent.slice(0, 5).forEach(recentItem => {
-                const category = findCategoryById(recentItem.id);
-                if (category) {
-                    const item = document.createElement('div');
-                    item.className = 'menu-item';
-                    item.innerHTML = `
-                        <div class="menu-link" onclick="handleCategoryClick(${category.id})">
-                            <i class="menu-icon ${category.icon}"></i>
-                            <span class="menu-text">${category.name}</span>
-                            <small style="font-size: 10px; opacity: 0.7;">${formatDate(recentItem.timestamp)}</small>
-                        </div>
-                        <div class="tooltip">${category.name} - ${formatDate(recentItem.timestamp)}</div>
-                    `;
-                    container.appendChild(item);
-                }
+        function updateActiveMenuItem() {
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
             });
-        }
-
-        // CATEGORY MANAGEMENT
-        function handleCategoryClick(categoryId) {
-            const category = findCategoryById(categoryId);
-            if (!category) return;
-
-            // Toggle expansion for categories with children
-            if (category.children && category.children.length > 0 && !category.file) {
-                toggleCategoryExpansion(categoryId);
-                return;
-            }
-
-            // Load content if category has a file
-            if (category.file) {
-                loadContent(category);
-                addToRecents(categoryId);
-                updateBreadcrumb(category);
-                setActiveCategory(categoryId);
+            const activeItem = document.querySelector(`.menu-item[data-id="${activeMenuItemId}"]`);
+            if (activeItem) {
+                activeItem.classList.add('active');
             }
         }
 
-        function toggleCategoryExpansion(categoryId) {
-            const category = findCategoryById(categoryId);
-            if (!category) return;
-
-            category.expanded = !category.expanded;
-            saveData();
-            renderCategories();
+        function showLoadingOverlay() {
+            loadingOverlay.classList.add('visible');
         }
 
-        function loadContent(category) {
-            const contentBody = document.getElementById('contentBody');
-            
-            // Show loading
-            contentBody.innerHTML = `
-                <div class="loading">
-                    <div class="spinner"></div>
-                    <p>Carregando ${category.name}...</p>
-                </div>
-            `;
-
-            // Check cache first
-            if (fileCache.has(category.file)) {
-                displayContent(fileCache.get(category.file), category);
-                return;
-            }
-
-            // Simulate file loading (replace with actual file loading logic)
-            setTimeout(() => {
-                // Check if file exists (this would be replaced with actual file checking)
-                const fileExists = Math.random() > 0.2; // 80% success rate for demo
-                
-                if (fileExists) {
-                    const mockContent = generateMockContent(category);
-                    fileCache.set(category.file, mockContent);
-                    displayContent(mockContent, category);
-                } else {
-                    displayError(`Arquivo não encontrado: ${category.file}`);
-                }
-            }, 500 + Math.random() * 1000);
+        function hideLoadingOverlay() {
+            loadingOverlay.classList.remove('visible');
         }
 
-        function displayContent(content, category) {
-            const contentBody = document.getElementById('contentBody');
-            contentBody.innerHTML = `<iframe class="content-frame" srcdoc="${escapeHtml(content)}"></iframe>`;
-            currentFile = category.file;
-            currentCategory = category;
-        }
-
-        function displayError(message) {
-            const contentBody = document.getElementById('contentBody');
-            contentBody.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-icon">
-                        <i class="fas fa-exclamation-triangle" style="color: var(--danger-color);"></i>
-                    </div>
-                    <h3>Erro ao carregar arquivo</h3>
-                    <p>${message}</p>
-                </div>
-            `;
-        }
-
-        function generateMockContent(category) {
-            return `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>${category.name}</title>
-                    <style>
-                        body { font-family: Arial, sans-serif; padding: 40px; background: #f5f5f5; }
-                        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-                        h1 { color: #333; border-bottom: 2px solid #6366f1; padding-bottom: 10px; }
-                        .info { background: #e0f2fe; padding: 15px; border-radius: 4px; margin: 20px 0; }
-                    </style>
-                </head>
-                <body>
-                    <div class="container">
-                        <h1>${category.name}</h1>
-                        <div class="info">
-                            <strong>Arquivo:</strong> ${category.file}<br>
-                            <strong>Carregado em:</strong> ${new Date().toLocaleString()}
-                        </div>
-                        <p>Este é um conteúdo de exemplo para <strong>${category.name}</strong>.</p>
-                        <p>Aqui você pode adicionar qualquer conteúdo HTML personalizado para esta categoria.</p>
-                        <ul>
-                            <li>Item de exemplo 1</li>
-                            <li>Item de exemplo 2</li>
-                            <li>Item de exemplo 3</li>
-                        </ul>
-                    </div>
-                </body>
-                </html>
-            `;
-        }
-
-        // FAVORITES AND RECENTS
-        function addToFavorites(categoryId, event) {
-            event?.stopPropagation();
-            
-            if (!menuData.favorites.includes(categoryId)) {
-                menuData.favorites.push(categoryId);
-                saveData();
-                renderFavorites();
-                showNotification('Adicionado aos favoritos!', 'success');
-            } else {
-                showNotification('Já está nos favoritos!', 'warning');
-            }
-        }
-
-        function removeFromFavorites(categoryId, event) {
-            event?.stopPropagation();
-            
-            menuData.favorites = menuData.favorites.filter(id => id !== categoryId);
-            saveData();
-            renderFavorites();
-            showNotification('Removido dos favoritos!', 'success');
-        }
-
-        function addToRecents(categoryId) {
-            // Remove if already exists
-            menuData.recent = menuData.recent.filter(item => item.id !== categoryId);
-            
-            // Add to beginning
-            menuData.recent.unshift({
-                id: categoryId,
-                timestamp: Date.now()
-            });
-
-            // Keep only last 10
-            menuData.recent = menuData.recent.slice(0, 10);
-            
-            saveData();
-            renderRecents();
-        }
-
-        // SEARCH FUNCTIONALITY
-        function handleSearch(event) {
-            const query = event.target.value.toLowerCase();
-            const categories = document.querySelectorAll('.menu-item');
-            
-            categories.forEach(item => {
-                const text = item.textContent.toLowerCase();
-                const isVisible = text.includes(query);
-                item.style.display = isVisible ? 'block' : 'none';
-            });
-        }
-
-        function performSearch() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
-            if (!query) return;
-
-            const results = [];
-            
-            function searchInCategory(category) {
-                if (category.name.toLowerCase().includes(query)) {
-                    results.push(category);
-                }
-                if (category.children) {
-                    category.children.forEach(searchInCategory);
-                }
-            }
-
-            menuData.categories.forEach(searchInCategory);
-
-            if (results.length > 0) {
-                handleCategoryClick(results[0].id);
-                showNotification(`Encontrado: ${results[0].name}`, 'success');
-            } else {
-                showNotification('Nenhum resultado encontrado', 'warning');
-            }
-        }
-
-        // MODAL MANAGEMENT
-        function showAddCategoryModal(parentId = null) {
-            editingCategory = null;
-            document.getElementById('categoryModalTitle').textContent = 'Adicionar Categoria';
-            document.getElementById('categoryName').value = '';
-            document.getElementById('categoryIcon').value = 'fas fa-folder';
-            document.getElementById('categoryFile').value = '';
-            document.getElementById('parentCategory').value = parentId || '';
-            document.getElementById('categoryModal').classList.add('active');
-        }
-
-        function editCategory(categoryId, event) {
-            event?.stopPropagation();
-            
-            const category = findCategoryById(categoryId);
-            if (!category) return;
-
-            editingCategory = category;
-            document.getElementById('categoryModalTitle').textContent = 'Editar Categoria';
-            document.getElementById('categoryName').value = category.name;
-            document.getElementById('categoryIcon').value = category.icon;
-            document.getElementById('categoryFile').value = category.file || '';
-            document.getElementById('parentCategory').value = category.parentId || '';
-            document.getElementById('categoryModal').classList.add('active');
-        }
-
-        function deleteCategory(categoryId, event) {
-            event?.stopPropagation();
-            
-            if (confirm('Tem certeza que deseja excluir esta categoria?')) {
-                removeCategoryById(categoryId);
-                saveData();
-                renderMenu();
-                showNotification('Categoria excluída!', 'success');
-            }
-        }
-
-        function hideCategoryModal() {
-            document.getElementById('categoryModal').classList.remove('active');
-        }
-
-        function handleCategorySubmit(event) {
-            event.preventDefault();
-            
-            const name = document.getElementById('categoryName').value;
-            const icon = document.getElementById('categoryIcon').value || 'fas fa-folder';
-            const file = document.getElementById('categoryFile').value || null;
-            const parentId = parseInt(document.getElementById('parentCategory').value) || null;
-
-            if (editingCategory) {
-                // Update existing category
-                editingCategory.name = name;
-                editingCategory.icon = icon;
-                editingCategory.file = file;
-                editingCategory.parentId = parentId;
-            } else {
-                // Create new category
-                const newCategory = {
-                    id: Date.now(),
-                    name,
-                    icon,
-                    file,
-                    parentId,
-                    children: []
-                };
-
-                if (parentId) {
-                    const parent = findCategoryById(parentId);
-                    if (parent) {
-                        parent.children.push(newCategory);
-                    }
-                } else {
-                    menuData.categories.push(newCategory);
-                }
-            }
-
-            saveData();
-            renderMenu();
-            hideCategoryModal();
-            showNotification(editingCategory ? 'Categoria atualizada!' : 'Categoria criada!', 'success');
-        }
-
-        function updateParentCategoryOptions() {
-            const select = document.getElementById('parentCategory');
-            const currentOptions = select.innerHTML;
-            let newOptions = '<option value="">Nenhuma (Categoria Principal)</option>';
-
-            function addCategoryOptions(categories, depth = 0) {
-                categories.forEach(category => {
-                    if (!editingCategory || category.id !== editingCategory.id) {
-                        const indent = '&nbsp;'.repeat(depth * 4);
-                        newOptions += `<option value="${category.id}">${indent}${category.name}</option>`;
-                        if (category.children) {
-                            addCategoryOptions(category.children, depth + 1);
-                        }
-                    }
-                });
-            }
-
-            addCategoryOptions(menuData.categories);
-            select.innerHTML = newOptions;
-        }
-
-        // UTILITY FUNCTIONS
-        function findCategoryById(id) {
-            function searchCategory(categories) {
-                for (const category of categories) {
-                    if (category.id === id) return category;
-                    if (category.children) {
-                        const found = searchCategory(category.children);
-                        if (found) return found;
+        function propagateThemeToIframe() {
+            try {
+                const iframeDoc = contentFrame.contentDocument || contentFrame.contentWindow.document;
+                if (iframeDoc) {
+                    if (document.body.classList.contains('light-mode')) {
+                        iframeDoc.body.classList.add('light-mode');
+                    } else {
+                        iframeDoc.body.classList.remove('light-mode');
                     }
                 }
-                return null;
-            }
-            return searchCategory(menuData.categories);
-        }
-
-        function removeCategoryById(id) {
-            function removeFromArray(categories) {
-                for (let i = 0; i < categories.length; i++) {
-                    if (categories[i].id === id) {
-                        categories.splice(i, 1);
-                        return true;
-                    }
-                    if (categories[i].children && removeFromArray(categories[i].children)) {
-                        return true;
-                    }
-                }
-                return false;
-            }
-            removeFromArray(menuData.categories);
-        }
-
-        function setActiveCategory(categoryId) {
-            // Remove active class from all links
-            document.querySelectorAll('.menu-link, .submenu-link').forEach(link => {
-                link.classList.remove('active');
-            });
-
-            // Add active class to current category
-            const categoryElement = document.querySelector(`[data-category-id="${categoryId}"] .menu-link`);
-            if (categoryElement) {
-                categoryElement.classList.add('active');
+            } catch (e) {
+                console.warn("Não foi possível propagar o tema para o iframe:", e);
             }
         }
 
-        function updateBreadcrumb(category) {
-            const breadcrumb = document.getElementById('breadcrumb');
-            breadcrumb.innerHTML = `
-                <i class="fas fa-home"></i>
-                <span>Início</span>
-                <i class="fas fa-chevron-right" style="margin: 0 8px; font-size: 10px;"></i>
-                <span>${category.name}</span>
-            `;
-        }
-
-        function formatDate(timestamp) {
-            const date = new Date(timestamp);
-            const now = new Date();
-            const diff = now - date;
-            
-            if (diff < 60000) return 'agora';
-            if (diff < 3600000) return `${Math.floor(diff / 60000)}min`;
-            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
-            return date.toLocaleDateString();
-        }
-
-        function escapeHtml(html) {
-            const div = document.createElement('div');
-            div.textContent = html;
-            return div.innerHTML;
-        }
-
-        // SIDEBAR FUNCTIONS
+        // --- Funcionalidades do Sidebar ---
         function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            sidebar.classList.toggle('collapsed');
-            menuData.settings.sidebarCollapsed = sidebar.classList.contains('collapsed');
-            saveData();
+            isSidebarCollapsed = !isSidebarCollapsed;
+            applySidebarState();
+            saveAppState();
         }
 
-        // THEME MANAGEMENT
-        function toggleTheme() {
-            const currentTheme = document.body.dataset.theme;
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            
-            document.body.dataset.theme = newTheme;
-            menuData.settings.theme = newTheme;
-            saveData();
-            
-            const icon = document.getElementById('themeToggle');
-            icon.className = newTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-        }
-
-        function applyTheme() {
-            document.body.dataset.theme = menuData.settings.theme;
-            const icon = document.getElementById('themeToggle');
-            icon.className = menuData.settings.theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-            
-            if (menuData.settings.sidebarCollapsed) {
-                document.getElementById('sidebar').classList.add('collapsed');
+        function applySidebarState() {
+            if (isSidebarCollapsed) {
+                sidebar.classList.add('collapsed');
+                sidebarToggle.querySelector('i').classList.replace('fa-chevron-left', 'fa-chevron-right');
+                sidebar.style.width = '80px';
+            } else {
+                sidebar.classList.remove('collapsed');
+                sidebarToggle.querySelector('i').classList.replace('fa-chevron-right', 'fa-chevron-left');
+                sidebar.style.width = `${sidebarWidth}px`;
             }
         }
 
-        // EDIT MODE
-        function toggleEditMode() {
-            menuData.settings.editMode = !menuData.settings.editMode;
-            const btn = document.getElementById('editModeBtn');
-            btn.classList.toggle('active');
-            btn.innerHTML = menuData.settings.editMode ? 
-                '<i class="fas fa-check"></i> Finalizar' : 
-                '<i class="fas fa-edit"></i> Editar';
-            
-            saveData();
-            renderCategories();
+        // --- Interface de Edição ---
+        function openEditor() {
+            editorModal.classList.add('visible');
+            populateEditorMenu();
+            populateParentCategories();
         }
 
-        // DRAG AND DROP
-        function handleDragStart(e) {
-            e.dataTransfer.setData('text/plain', e.target.dataset.categoryId);
-            e.target.classList.add('dragging');
+        function closeEditor() {
+            editorModal.classList.remove('visible');
+            addMenuItemForm.reset();
+            itemTypeSelect.dispatchEvent(new Event('change'));
+            renderMenu();
         }
 
-        function handleDragOver(e) {
-            e.preventDefault();
-            e.target.closest('.menu-item')?.classList.add('drag-over');
+        function populateParentCategories() {
+            parentCategorySelect.innerHTML = '<option value="">Nenhuma (para categoria principal)</option>';
+            menuData.forEach(item => {
+                if (item.type !== 'category-title') {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    parentCategorySelect.appendChild(option);
+                }
+            });
         }
 
-        function handleDrop(e) {
-            e.preventDefault();
-            const draggedId = parseInt(e.dataTransfer.getData('text/plain'));
-            const targetElement = e.target.closest('.menu-item');
-            const targetId = parseInt(targetElement?.dataset.categoryId);
-            
-            if (draggedId && targetId && draggedId !== targetId) {
-                reorderCategories(draggedId, targetId);
-                saveData();
-                renderMenu();
+        function populateEditorMenu() {
+            currentMenuItemsList.innerHTML = '';
+
+            function addItemToList(item, isSub = false) {
+                const li = document.createElement('li');
+                li.dataset.id = item.id;
+                li.innerHTML = `
+                    <div class="item-info">
+                        <i class="${item.icon || 'fas fa-circle'} fa-icon"></i>
+                        <span>${item.name}</span>
+                        ${item.path ? `<small> (${item.path})</small>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        <button class="edit-btn" title="Editar"><i class="fas fa-pencil-alt"></i></button>
+                        <button class="delete-btn" title="Excluir"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                `;
+                if (isSub) {
+                    li.style.paddingLeft = '20px';
+                }
+                currentMenuItemsList.appendChild(li);
+
+                li.querySelector('.edit-btn').addEventListener('click', () => editMenuItem(item.id));
+                li.querySelector('.delete-btn').addEventListener('click', () => deleteMenuItem(item.id));
             }
-            
-            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+
+            menuData.forEach(item => {
+                if (item.type !== 'category-title') {
+                    addItemToList(item);
+                    if (item.sub) {
+                        item.sub.forEach(subItem => addItemToList(subItem, true));
+                    }
+                }
+            });
         }
 
-        function handleDragEnd(e) {
-            e.target.classList.remove('dragging');
-            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
-        }
+        function handleAddMenuItem(e) {
+            e.preventDefault();
 
-        function reorderCategories(draggedId, targetId) {
-            // Implementation for reordering categories
-            // This would depend on your specific requirements
-            showNotification('Categoria reordenada!', 'success');
-        }
+            const type = itemTypeSelect.value;
+            const parentId = parentCategorySelect.value;
+            const name = itemNameInput.value.trim();
+            const path = itemPathInput.value.trim();
+            const icon = itemIconInput.value.trim();
 
-        // IMPORT/EXPORT
-        function exportConfig() {
-            const dataStr = JSON.stringify(menuData, null, 2);
-            const dataBlob = new Blob([dataStr], {type: 'application/json'});
-            
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(dataBlob);
-            link.download = `menu-config-${new Date().toISOString().split('T')[0]}.json`;
-            link.click();
-            
-            showNotification('Configurações exportadas!', 'success');
-        }
-
-        function importConfig() {
-            document.getElementById('importModal').classList.add('active');
-        }
-
-        function hideImportModal() {
-            document.getElementById('importModal').classList.remove('active');
-        }
-
-        function processImport() {
-            const fileInput = document.getElementById('importFile');
-            const file = fileInput.files[0];
-            
-            if (!file) {
-                showNotification('Selecione um arquivo!', 'warning');
+            if (!name || !path) {
+                alert('Nome e Caminho do Ficheiro são obrigatórios!');
                 return;
             }
+
+            const newItem = {
+                id: generateUniqueId(),
+                name: name,
+                path: path,
+                icon: icon || 'fas fa-circle'
+            };
+
+            if (type === 'category') {
+                if (parentId) {
+                    alert('Categorias principais não podem ter uma categoria pai.');
+                    return;
+                }
+                menuData.push(newItem);
+            } else {
+                if (!parentId) {
+                    alert('Subcategorias precisam de uma categoria pai.');
+                    return;
+                }
+                const parentCategory = findMenuItemById(parentId);
+                if (parentCategory) {
+                    if (!parentCategory.sub) {
+                        parentCategory.sub = [];
+                    }
+                    parentCategory.sub.push(newItem);
+                } else {
+                    alert('Categoria pai não encontrada.');
+                    return;
+                }
+            }
+
+            saveAppState();
+            populateEditorMenu();
+            addMenuItemForm.reset();
+            itemTypeSelect.dispatchEvent(new Event('change'));
+            alert('Item adicionado com sucesso!');
+        }
+
+        function editMenuItem(id) {
+            const item = findMenuItemById(id);
+            if (!item) return;
+
+            const newName = prompt(`Editar nome para "${item.name}":`, item.name);
+            if (newName === null) return;
+
+            const newPath = prompt(`Editar caminho para "${item.path || 'N/A'}":`, item.path || '');
+            if (newPath === null) return;
+
+            const newIcon = prompt(`Editar ícone para "${item.icon || 'N/A'}" (classe Font Awesome):`, item.icon || '');
+            if (newIcon === null) return;
+
+            item.name = newName.trim();
+            item.path = newPath.trim();
+            item.icon = newIcon.trim() || 'fas fa-circle';
+
+            saveAppState();
+            populateEditorMenu();
+            alert('Item atualizado com sucesso!');
+        }
+
+        function deleteMenuItem(id) {
+            if (!confirm('Tem certeza que deseja excluir este item? Esta ação é irreversível.')) {
+                return;
+            }
+
+            let itemDeleted = false;
+            menuData = menuData.filter(item => {
+                if (item.id === id) {
+                    itemDeleted = true;
+                    return false;
+                }
+                if (item.sub) {
+                    const initialSubLength = item.sub.length;
+                    item.sub = item.sub.filter(subItem => subItem.id !== id);
+                    if (item.sub.length < initialSubLength) {
+                        itemDeleted = true;
+                    }
+                }
+                return true;
+            });
+
+            if (itemDeleted) {
+                saveAppState();
+                populateEditorMenu();
+                alert('Item excluído com sucesso!');
+                if (activeMenuItemId === id) {
+                    loadContent('pages/welcome.html', null);
+                }
+            } else {
+                alert('Item não encontrado.');
+            }
+        }
+
+        function exportMenuConfig() {
+            const dataStr = JSON.stringify(menuData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'menu_config.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert('Configuração do menu exportada como menu_config.json');
+        }
+
+        function importMenuConfig() {
+            importFileInput.click();
+        }
+
+        function handleFileImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = (event) => {
                 try {
-                    const importedData = JSON.parse(e.target.result);
-                    menuData = { ...menuData, ...importedData };
-                    saveData();
-                    renderMenu();
-                    applyTheme();
-                    hideImportModal();
-                    showNotification('Configurações importadas!', 'success');
+                    const importedData = JSON.parse(event.target.result);
+                    if (Array.isArray(importedData)) {
+                        if (confirm('Importar esta configuração substituirá o menu atual. Deseja continuar?')) {
+                            menuData = importedData;
+                            saveAppState();
+                            populateEditorMenu();
+                            renderMenu();
+                            alert('Menu importado com sucesso!');
+                        }
+                    } else {
+                        alert('Ficheiro JSON inválido. Esperava um array de itens de menu.');
+                    }
                 } catch (error) {
-                    showNotification('Erro ao importar arquivo!', 'error');
+                    alert('Erro ao ler o ficheiro JSON: ' + error.message);
                 }
             };
             reader.readAsText(file);
+            e.target.value = '';
         }
 
-        // KEYBOARD SHORTCUTS
-        function handleKeyboardShortcuts(e) {
-            if (e.ctrlKey || e.metaKey) {
-                switch(e.key) {
-                    case 'k':
-                    case 'K':
-                        e.preventDefault();
-                        document.getElementById('searchInput').focus();
-                        break;
-                    case 'b':
-                    case 'B':
-                        e.preventDefault();
-                        toggleSidebar();
-                        break;
-                    case 'e':
-                    case 'E':
-                        e.preventDefault();
-                        toggleEditMode();
-                        break;
+        function resetMenuConfig() {
+            if (confirm('Tem certeza que deseja resetar o menu para a configuração padrão? Todos os seus itens personalizados serão perdidos.')) {
+                localStorage.removeItem('menuData');
+                localStorage.removeItem('activeMenuItemId');
+                loadAppState();
+                populateEditorMenu();
+                renderMenu();
+                alert('Menu resetado para a configuração padrão.');
+                loadContent('pages/welcome.html', null);
+            }
+        }
+
+        // --- Pesquisa no Menu ---
+        function filterMenu() {
+            const filterText = menuSearchInput.value;
+            renderMenu(menuData, menuList, filterText);
+        }
+
+        // --- Tema Claro/Escuro ---
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const isLightMode = document.body.classList.contains('light-mode');
+            localStorage.setItem('theme', isLightMode ? 'light' : 'dark');
+            themeToggle.querySelector('i').className = isLightMode ? 'fas fa-moon' : 'fas fa-sun';
+            propagateThemeToIframe();
+        }
+
+        function applySavedTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                themeToggle.querySelector('i').className = 'fas fa-moon';
+            } else {
+                document.body.classList.remove('light-mode');
+                themeToggle.querySelector('i').className = 'fas fa-sun';
+            }
+        }
+
+        // --- Redimensionamento do Sidebar ---
+        let isResizing = false;
+
+        function startResize(e) {
+            isResizing = true;
+            document.body.style.cursor = 'ew-resize';
+            document.addEventListener('mousemove', resizeSidebar);
+            document.addEventListener('mouseup', stopResize);
+        }
+
+        function resizeSidebar(e) {
+            if (!isResizing) return;
+            let newWidth = e.clientX;
+            const minWidth = 80;
+            const maxWidth = window.innerWidth * 0.5;
+            if (newWidth < minWidth) newWidth = minWidth;
+            if (newWidth > maxWidth) newWidth = maxWidth;
+
+            sidebar.style.width = `${newWidth}px`;
+            sidebarWidth = newWidth;
+
+            if (newWidth <= minWidth + 10 && !isSidebarCollapsed) {
+                isSidebarCollapsed = true;
+                applySidebarState();
+            }
+            else if (newWidth > minWidth + 10 && isSidebarCollapsed) {
+                isSidebarCollapsed = false;
+                applySidebarState();
+            }
+        }
+
+        function stopResize() {
+            isResizing = false;
+            document.body.style.cursor = 'default';
+            document.removeEventListener('mousemove', resizeSidebar);
+            document.removeEventListener('mouseup', stopResize);
+            saveAppState();
+        }
+
+        // --- Inicialização ---
+        document.addEventListener('DOMContentLoaded', () => {
+            applySavedTheme();
+            loadAppState();
+            applySidebarState();
+            renderMenu();
+            updateActiveMenuItem();
+
+            const initialPath = findMenuItemById(activeMenuItemId)?.path || 'pages/welcome.html';
+            contentFrame.src = initialPath;
+
+            // --- Event Listeners ---
+            sidebarToggle.addEventListener('click', toggleSidebar);
+            logoToggle.addEventListener('click', toggleSidebar);
+            openEditorBtn.addEventListener('click', openEditor);
+            closeEditorBtn.addEventListener('click', closeEditor);
+            addMenuItemForm.addEventListener('submit', handleAddMenuItem);
+            exportMenuBtn.addEventListener('click', exportMenuConfig);
+            importMenuBtn.addEventListener('click', importMenuConfig);
+            importFileInput.addEventListener('change', handleFileImport);
+            resetMenuBtn.addEventListener('click', resetMenuConfig);
+            menuSearchInput.addEventListener('input', filterMenu);
+            themeToggle.addEventListener('click', toggleTheme);
+
+            itemTypeSelect.addEventListener('change', () => {
+                if (itemTypeSelect.value === 'subcategory') {
+                    parentCategoryLabel.style.display = 'block';
+                    parentCategorySelect.style.display = 'block';
+                    populateParentCategories();
+                } else {
+                    parentCategoryLabel.style.display = 'none';
+                    parentCategorySelect.style.display = 'none';
                 }
-            }
-        }
+            });
 
-        // RESPONSIVE
-        function handleResize() {
-            const sidebar = document.getElementById('sidebar');
+            contentFrame.onload = () => {
+                hideLoadingOverlay();
+                propagateThemeToIframe();
+            };
+            contentFrame.onerror = () => {
+                hideLoadingOverlay();
+                console.error('Erro ao carregar o conteúdo do iframe.');
+            };
+
+            sidebarResizer.addEventListener('mousedown', startResize);
+
+            menuList.addEventListener('keydown', (e) => {
+                const focusedItem = document.activeElement;
+                if (focusedItem && focusedItem.classList.contains('menu-item')) {
+                    if (e.key === 'Enter') {
+                        focusedItem.click();
+                    }
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth <= 768) {
+                    isSidebarCollapsed = true;
+                    applySidebarState();
+                } else {
+                    if (localStorage.getItem('isSidebarCollapsed') === 'false') {
+                        isSidebarCollapsed = false;
+                    }
+                    applySidebarState();
+                }
+            });
+
             if (window.innerWidth <= 768) {
-                sidebar.classList.remove('mobile-open');
-            }
-        }
-
-        // NOTIFICATIONS
-        function showNotification(message, type = 'success') {
-            const notification = document.createElement('div');
-            notification.className = `notification ${type}`;
-            notification.textContent = message;
-            
-            document.body.appendChild(notification);
-            
-            setTimeout(() => notification.classList.add('show'), 100);
-            setTimeout(() => {
-                notification.classList.remove('show');
-                setTimeout(() => notification.remove(), 300);
-            }, 3000);
-        }
-
-        // CONTEXT MENU (Optional enhancement)
-        document.addEventListener('contextmenu', function(e) {
-            if (e.target.closest('.menu-item')) {
-                e.preventDefault();
-                // Show context menu
+                isSidebarCollapsed = true;
+                applySidebarState();
             }
         });
     </script>
 </body>
+</html>
