@@ -1,25 +1,22 @@
 [
   {
     "id": "_kqynky5wv",
-    "name": "Minhas Tarefas",
+    "name": "Mist 🐐",
     "icon": "fas fa-code",
-    "path": "pages/projects/mist_intro_10s.html"
+    "path": "pages/projects/mist_intro_10s.html",
+    "key": "menu.myTasks"
   },
   {
     "id": "_itajh4e34",
     "name": "Cars Sounds",
     "icon": "fas fa-bolt",
-    "path": "pages/cars_sounds.html"
+    "path": "pages/cars_sounds.html",
+    "key": "menu.carsSounds"
   },
   {
     "type": "category-title",
-    "name": "MENU"
-  },
-  {
-    "id": "_bn0q4qryw",
-    "name": "Visão Geral",
-    "icon": "fas fa-chart-pie",
-    "path": "pages/props_sound_pack_merger.html"
+    "name": "MENU",
+    "key": "menu.catMenu"
   },
   {
     "id": "_4mrbue0kg",
@@ -29,70 +26,65 @@
       {
         "id": "_vchdex1an",
         "name": "Projeto Alpha",
-        "path": "pages/projects/alpha.html"
+        "path": "pages/projects/alpha.html",
+        "key": "menu.alpha"
       },
       {
         "id": "_1z5gprdde",
         "name": "Projeto Beta",
-        "path": "pages/projects/beta.html"
+        "path": "pages/projects/beta.html",
+        "key": "menu.beta"
       },
       {
         "id": "_5asvh7bk1",
         "name": "Projeto SHX",
-        "path": "pages/projects/MIST_Cleaner_Suite_v5.html"
+        "path": "pages/projects/MIST_Cleaner_Suite_v5.html",
+        "key": "menu.shx"
       },
       {
         "id": "_issbvnm3b",
         "name": "Todos os Projetos",
-        "path": "pages/projects/all.html"
+        "path": "pages/projects/all.html",
+        "key": "menu.allProjects"
       },
       {
         "id": "_fns5yl66j",
         "name": "Toolkit",
         "path": "pages/5m/toolkit.html",
         "icon": "fa-solid fa-shield-halved"
+      },
+      {
+        "id": "_dyq3rfd2v",
+        "name": "5️⃣Ⓜ️ tools",
+        "path": "pages/5m/5m-tools.html",
+        "icon": "fas fa-circle"
+      },
+      {
+        "id": "_nt7lcb510",
+        "name": "Ui preview",
+        "path": "pages/5m/translated_ui_preview.html",
+        "icon": "fas fa-circle"
       }
     ],
     "path": ""
   },
   {
-    "id": "_jscv17xmb",
-    "name": "Mensagens",
-    "icon": "fas fa-envelope",
-    "path": "pages/messages.html"
-  },
-  {
-    "id": "_0jgll4fb0",
-    "name": "Membros da Equipe",
-    "icon": "fas fa-users",
-    "path": "pages/team-members.html"
-  },
-  {
-    "id": "_ow33e66xv",
-    "name": "Calendário",
-    "icon": "fas fa-calendar-alt",
-    "path": "pages/calendar.html"
-  },
-  {
     "type": "category-title",
-    "name": "GERAL"
+    "name": "GERAL",
+    "key": "menu.catGeneral"
   },
   {
     "id": "_mi9c2q2ge",
     "name": "Configurações",
     "icon": "fas fa-cog",
-    "path": "pages/settings.html"
+    "path": "pages/settings.html",
+    "key": "menu.settings"
   },
   {
     "id": "_4xzeuyach",
     "name": "Suporte & Ajuda",
     "icon": "fas fa-question-circle",
-    "path": "pages/support.html"
-  },
-  {
-    "id": "_12lbbfy0s",
-    "name": "5️⃣Ⓜ️",
-    "path": "5m",
-    "icon": "fa-solid fa-trophy"
+    "path": "pages/support.html",
+    "key": "menu.support"
   }
 ]
